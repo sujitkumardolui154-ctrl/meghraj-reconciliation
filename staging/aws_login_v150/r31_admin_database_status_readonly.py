@@ -58,11 +58,11 @@ SELECT
       AND NOT rolreplication) AS restricted_status_role,
    (SELECT count(*)::int FROM summary_relations) AS summary_objects,
    (SELECT count(*)::int FROM business_relations r
-    WHERE pg_catalog.has_table_privilege(current_user,r.oid,'SELECT')
+    WHERE pg_catalog.has_any_column_privilege(current_user,r.oid,'SELECT')
    ) AS business_read_grants,
    (SELECT count(*)::int FROM business_relations r
     WHERE pg_catalog.has_table_privilege(current_user,r.oid,'INSERT')
-       OR pg_catalog.has_table_privilege(current_user,r.oid,'UPDATE')
+       OR pg_catalog.has_any_column_privilege(current_user,r.oid,'UPDATE')
        OR pg_catalog.has_table_privilege(current_user,r.oid,'DELETE')
        OR pg_catalog.has_table_privilege(current_user,r.oid,'TRUNCATE')
    ) AS business_write_grants,
@@ -73,7 +73,25 @@ SELECT
    AS database_create_grant,
    (SELECT count(*)::int FROM pg_catalog.pg_auth_members m
     JOIN pg_catalog.pg_roles r ON r.oid=m.member
-    WHERE r.rolname=current_user) AS role_memberships
+    WHERE r.rolname=current_user) AS role_memberships,
+   (SELECT count(*)::int FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE c.relkind='S'
+      AND n.nspname NOT IN ('pg_catalog','information_schema')
+      AND n.nspname NOT LIKE 'pg_temp_%'
+      AND n.nspname NOT LIKE 'pg_toast%'
+      AND (pg_catalog.has_sequence_privilege(current_user,c.oid,'USAGE')
+        OR pg_catalog.has_sequence_privilege(current_user,c.oid,'SELECT'))
+   ) AS business_sequence_access,
+   (SELECT count(*)::int FROM pg_catalog.pg_proc p
+    JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname NOT IN ('pg_catalog','information_schema')
+      AND n.nspname NOT LIKE 'pg_temp_%'
+      AND n.nspname NOT LIKE 'pg_toast%'
+      AND p.prosecdef
+      AND pg_catalog.has_function_privilege(current_user,p.oid,'EXECUTE')
+      AND pg_catalog.has_schema_privilege(current_user,n.oid,'USAGE')
+   ) AS executable_security_definer_functions
 """
 
 def _enabled():
@@ -121,17 +139,20 @@ def _secret_conninfo():
 
 def _validate_catalog_row(row):
     """Validate the *dedicated* metadata-only role: no finance DB privileges."""
-    if row is None or len(row)!=8:
+    if row is None or len(row)!=10:
         raise ValueError("DB_STATUS_CATALOG_SHAPE_CHANGED")
     (identity,restricted,objects,readable,writable,
-        schema_create,database_create,memberships)=row
+        schema_create,database_create,memberships,
+        sequence_privileges,definer_access)=row
     if (identity is not True or type(restricted) is not int
         or restricted!=1 or type(objects) is not int
         or objects!=2 or type(readable) is not int
         or readable!=0 or type(writable) is not int
         or writable!=0 or type(schema_create) is not int
         or schema_create!=0 or database_create is not False
-        or type(memberships) is not int or memberships!=0):
+        or type(memberships) is not int or memberships!=0
+        or type(sequence_privileges) is not int or sequence_privileges!=0
+        or type(definer_access) is not int or definer_access!=0):
         raise ValueError("DB_STATUS_ROLE_NOT_METADATA_ONLY")
     return objects
 
