@@ -18,7 +18,7 @@ from openpyxl import load_workbook
 
 MASTER_TAB = "Clean Branch Master"
 SUMMARY_TAB = "Review Summary"
-REQUIRED = ("Official Branch Name", "SOL ID", "Address", "Pincode",
+REQUIRED = ("Official Branch Name", "SOL ID",
             "Billing Location (Most Frequent)", "Review Flag")
 SOL_RE = re.compile(r"^[0-9]{5}$")
 
@@ -65,6 +65,7 @@ def inspect_private_workbook(path: str | Path):
             raise MasterReviewError("CANONICAL_ROW_COUNT_SHORT")
         candidates = []
         issues = []
+        optional_notices = []  # Not approval-blocking; no source values synthesized.
         seen_sols = {}
         alias_owner = {}
         review_flags = Counter()
@@ -94,10 +95,13 @@ def inspect_private_workbook(path: str | Path):
             flag = fields.get("Review Flag")
             if isinstance(flag, str) and flag.strip():
                 review_flags[flag.strip()] += 1
+            # The canonical branch-master Address/Pincode are OPTIONAL review
+            # metadata, not verified invoice-generation or legal recipient data.
+            # Record absent/nonconforming values as informational labels only.
             if not isinstance(address, str) or not address.strip():
-                issues.append((n, "CANONICAL_ADDRESS_MISSING"))
+                optional_notices.append((n, "NO ADDRESS"))
             if not isinstance(pin, str) or not re.fullmatch(r"[0-9]{6}", pin.strip()):
-                issues.append((n, "CANONICAL_PINCODE_NOT_TEXT_SIX_DIGIT"))
+                optional_notices.append((n, "NO PIN CODE"))
             if fields.get("Billing Location Selection Status") == "No billing location found":
                 # This does not prove client is wrong, but it explicitly blocks
                 # auto-populating the invoice generation location.
@@ -121,6 +125,8 @@ def inspect_private_workbook(path: str | Path):
                 "Search Aliases": fields.get("Search Aliases") or "",
                 "Address": address if isinstance(address, str) else "",
                 "Pincode": pin if isinstance(pin, str) else "",
+                "Address Review Status": "NO ADDRESS" if not isinstance(address, str) or not address.strip() else "PROVIDED_NOT_VERIFIED",
+                "Pincode Review Status": "NO PIN CODE" if not isinstance(pin, str) or not re.fullmatch(r"[0-9]{6}", pin.strip()) else "PROVIDED_NOT_VERIFIED",
                 "Review Flag": flag or "",
             })
         if full_count != expected_count:
@@ -137,6 +143,9 @@ def inspect_private_workbook(path: str | Path):
             "supplemental_review_rows_excluded": supplemental_count,
             "canonical_candidates": len(candidates),
             "issue_count": len(issues),
+            "optional_notice_count": len(optional_notices),
+            "optional_notice_counts": dict(Counter(code for _, code in optional_notices)),
+            "optional_notices": [{"row": n, "status": code} for n, code in optional_notices],
             "issue_counts": dict(Counter(code for _,code in issues)),
             "review_flag_counts": dict(review_flags),
             "source_status": source_status,
@@ -194,7 +203,8 @@ def safe_audit_summary(audit):
     """No branch addresses, names, aliases or SOL IDs leave private runtime."""
     keys = ("source_sha256","source_name","canonical_count",
             "supplemental_review_rows_excluded","canonical_candidates",
-            "issue_count","issue_counts","review_flag_counts",
+            "issue_count","issue_counts","optional_notice_count",
+            "optional_notice_counts","review_flag_counts",
             "source_status","declared_production_status",
             "automatic_database_write")
     return {k:audit[k] for k in keys}
