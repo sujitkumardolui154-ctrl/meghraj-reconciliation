@@ -1,0 +1,34 @@
+name: R31 Private RLS Trust Boundary Approval Package — Offline Review
+on:
+  push:
+    branches:
+      - feature/sbi-r31-private-boundary-approval-package-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-pending-approval-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Checkout exact review branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run only the new pending-approval safeguard tests
+        run: |
+          python3 -B -m unittest discover \
+            -s staging/existing_preview_deployment \
+            -p 'test_r31_private_boundary_approval_review.py' -v
+      - name: Display no-release state even after a green test
+        if: always()
+        run: |
+          echo "R31_BOUNDARY_BROKER_SOURCE=NOT_DEVELOPED"
+          echo "R31_BOUNDARY_AWS_RUNTIME=NOT_TOUCHED_BY_CI"
+          echo "R31_BOUNDARY_INDEPENDENT_APPROVAL=NOT_GRANTED"
+          echo "R31_BOUNDARY_FIXTURE_WRITES=NOT_AUTHORIZED"
+          echo "R31_BOUNDARY_REAL_HTTPS_RLS=NOT_TESTED"
+          echo "R31_BOUNDARY_FINANCIAL_APPLY=LOCKED"
+          echo "R31_BOUNDARY_PRODUCTION_RELEASE=BLOCKED"
