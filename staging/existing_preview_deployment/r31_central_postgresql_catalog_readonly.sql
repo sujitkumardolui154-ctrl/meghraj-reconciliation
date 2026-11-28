@@ -99,7 +99,8 @@ SELECT 'R31_CENTRAL_PG_READER_ROLE_MEMBERSHIP='||
   CASE WHEN EXISTS (
     SELECT 1 FROM pg_catalog.pg_roles
     WHERE rolname='sbi_report_reader'
-  ) AND pg_catalog.pg_has_role(session_user,
+  ) AND pg_catalog.pg_has_role(
+   (SELECT oid FROM pg_catalog.pg_roles WHERE rolname=session_user),
    (SELECT oid FROM pg_catalog.pg_roles WHERE rolname='sbi_report_reader'),
    'member')
   THEN 'PRESENT' ELSE 'NOT_CONFIRMED' END;
