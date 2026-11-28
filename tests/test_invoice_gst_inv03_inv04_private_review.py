@@ -31,6 +31,10 @@ def synthetic_audit():
             "INVOICE_GENERATION_LOCATION_NOT_PROVEN": 2,
             "ALIAS_POINTS_TO_MULTIPLE_SOL": 1,
         },
+        "optional_notice_count": 2,
+        "optional_notice_counts": {"NO ADDRESS": 1, "NO PIN CODE": 1},
+        "optional_notices": [{"row": 2, "status": "NO ADDRESS"},
+                             {"row": 2, "status": "NO PIN CODE"}],
         "source_status": "WORKING_REVIEW_NOT_APPROVED_FOR_AUTOMATIC_IMPORT",
         "issues": [
             {"row": 2, "code": "INVOICE_GENERATION_LOCATION_NOT_PROVEN"},
@@ -55,6 +59,15 @@ class INV03ReviewTests(unittest.TestCase):
                 target,
             )
             self.assertEqual(report["issue_occurrences"], 3)
+            self.assertEqual(report["optional_notice_count"], 2)
+            notice_file=Path(td)/report["optional_address_pin_report"]
+            self.assertTrue(notice_file.is_file())
+            self.assertEqual(stat.S_IMODE(notice_file.stat().st_mode), 0o600)
+            with notice_file.open(newline="", encoding="utf-8") as fp:
+                notices=list(csv.DictReader(fp))
+            self.assertEqual({x["Address/PIN Status"] for x in notices},
+                             {"NO ADDRESS","NO PIN CODE"})
+            self.assertTrue(all(x["Severity"]=="INFORMATIONAL" for x in notices))
             self.assertEqual(report["distinct_affected_source_rows"], 2)
             self.assertEqual(report["approved_branch_import"], "NOT_AUTHORIZED")
             self.assertEqual(report["production_release"], "BLOCKED")
