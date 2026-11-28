@@ -67,6 +67,16 @@ app.register_blueprint(reconciliation_readiness)
 # earlier host-only catalog check passed. The actual restricted backend
 # connection needs independent socket/secret and release approval first.
 if os.environ.get("SBI_R31_DB_STATUS_ENABLED") == "admin-readonly-metadata-v1":
+    # This permanent status-only image must never boot with staging QA/sync
+    # routes or the unavailable SQLite source ledger enabled concurrently.
+    if any(os.environ.get(name) is not None for name in (
+        "SBI_R31_PRIVATE_STAGING_ENABLED",
+        "SBI_R31_11_3_RUNTIME_ENABLED",
+        "SBI_R31_11_4_RUNTIME_ENABLED",
+        "SBI_R31_INPLACE_RLS_ENABLED",
+        "SBI_R31_PAYMENT_SOURCE_READONLY_ENABLED",
+    )):
+        raise RuntimeError("R31_DB_STATUS_UNAPPROVED_MULTIFEATURE_FLAGS")
     from r31_admin_database_status_readonly import db_status_readonly
     app.register_blueprint(db_status_readonly)
 
