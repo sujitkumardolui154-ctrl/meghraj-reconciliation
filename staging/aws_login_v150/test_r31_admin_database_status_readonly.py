@@ -69,7 +69,7 @@ class R31DbStatusTests(unittest.TestCase):
 
     def test_dedicated_status_role_has_no_business_or_inherited_privileges(self):
         # pg_catalog result is synthetic; actual DB auth remains NOT TESTED.
-        valid=(True,1,2,0,0,0,False,0)
+        valid=(True,1,2,0,0,0,False,0,0,0)
         self.assertEqual(feature._validate_catalog_row(valid),2)
         for index,changed in (
             (0,False),  # Wrong connection or not read-only
@@ -80,6 +80,8 @@ class R31DbStatusTests(unittest.TestCase):
             (5,1),      # Any business schema CREATE grant
             (6,True),   # Database CREATE privilege
             (7,1),      # Any role membership/inherited grants
+            (8,1),      # Sequence USAGE or SELECT
+            (9,1),      # Callable business SECURITY DEFINER function
         ):
             with self.subTest(index=index),self.assertRaises(ValueError):
                 bad=list(valid)
@@ -161,7 +163,7 @@ class R31DbStatusTests(unittest.TestCase):
     def test_catalog_uses_no_financial_table_select(self):
         sql=feature.CATALOG_SQL
         self.assertIn("pg_catalog.pg_class",sql)
-        self.assertIn("has_table_privilege(current_user,r.oid,'SELECT')",sql)
+        self.assertIn("has_any_column_privilege(current_user,r.oid,'SELECT')",sql)
         self.assertNotIn("FROM sbi.invoice_financial_summary",sql)
         self.assertNotIn("FROM sbi.payment_financial_summary",sql)
         src=(ROOT/"staging/aws_login_v150/r31_admin_database_status_readonly.py").read_text()
@@ -187,6 +189,10 @@ class R31DbStatusTests(unittest.TestCase):
         self.assertIn("WHERE c.relkind IN ('r','p','v','m','f')",
                       feature.CATALOG_SQL)
         self.assertIn("pg_catalog.pg_auth_members",feature.CATALOG_SQL)
+        self.assertIn("has_sequence_privilege(current_user,c.oid,'USAGE')",
+                      feature.CATALOG_SQL)
+        self.assertIn("has_function_privilege(current_user,p.oid,'EXECUTE')",
+                      feature.CATALOG_SQL)
         self.assertIn("has_database_privilege(current_user,current_database(),'CREATE')",
                       feature.CATALOG_SQL)
         self.assertEqual(feature.READER,"sbi_r31_dbstatus_login")
