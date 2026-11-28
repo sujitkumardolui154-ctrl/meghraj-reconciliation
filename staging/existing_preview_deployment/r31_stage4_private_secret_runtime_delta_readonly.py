@@ -68,8 +68,13 @@ def stat_secret():
 
 def runtime_metadata():
     names=get("docker","ps","--format","{{.Names}}").splitlines()
-    require(names.count(LOGIN)==1,"EXISTING_LOGIN_CONTAINER_NAME_CHANGED")
-    output=get("docker","inspect","--type=container",LOGIN)
+    # Reuse Stage 3's already verified compose-compatible matching rule.
+    # Never select a container only by substring when multiple candidates exist:
+    # unique match + pinned image digest + runtime security checks are required.
+    candidates=[name for name in names if LOGIN in name]
+    require(len(candidates)==1,"EXISTING_LOGIN_CONTAINER_AMBIGUOUS_OR_ABSENT")
+    selected=candidates[0]
+    output=get("docker","inspect","--type=container",selected)
     try:
         rows=json.loads(output)
     except ValueError:
@@ -77,6 +82,8 @@ def runtime_metadata():
     require(type(rows) is list and len(rows)==1 and type(rows[0]) is dict,
             "DOCKER_INSPECT_SHAPE_CHANGED")
     item=rows[0]
+    require(item.get("Name","").lstrip("/")==selected,
+            "EXISTING_LOGIN_INSPECT_IDENTITY_MISMATCH")
     config=item.get("Config") or {}
     host=item.get("HostConfig") or {}
     networks=(item.get("NetworkSettings") or {}).get("Networks") or {}
@@ -103,6 +110,7 @@ def runtime_metadata():
         "SBI_R31_DB_STATUS_ENABLED",
         "SBI_R31_DB_STATUS_DSN_FILE",
     )),"DBSTATUS_ALREADY_CONFIGURED")
+    print("R31_STAGE4_LOGIN_CONTAINER=PASS_UNIQUE_COMPOSE_COMPATIBLE_MATCH")
     print("R31_STAGE4_EXISTING_LOGIN=PASS_UNCHANGED_ORIGINAL_IMAGE")
     print("R31_STAGE4_EXISTING_LOGIN_NETWORK_COUNT="+str(len(networks)))
     print("R31_STAGE4_EXISTING_LOGIN_MOUNT_COUNT="+str(len(mounts)))
