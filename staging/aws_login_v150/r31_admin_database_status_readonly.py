@@ -18,7 +18,7 @@ FLAG_VALUE="admin-readonly-metadata-v1"
 SECRET_ENV="SBI_R31_DB_STATUS_DSN_FILE"
 SCHEMA="sbi"
 DATABASE="sbi_reconciliation_main"
-READER="sbi_pr129_report_login"
+READER="sbi_r31_dbstatus_login"
 SOCKET="/var/run/postgresql"
 
 STATUS_ROUTE="/control-tower/api/database-status"
@@ -26,31 +26,49 @@ PAGE_ROUTE="/control-tower/database-status"
 db_status_readonly=Blueprint("r31_admin_database_status_readonly",__name__)
 
 # Query only pg_catalog. No SELECT from finance summary views themselves.
-CATALOG_SQL="""SELECT
-  (current_database()=%s AND session_user=%s AND current_user=%s
+CATALOG_SQL="""WITH business_relations AS (
+   SELECT c.oid
+   FROM pg_catalog.pg_class c
+   JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+   WHERE c.relkind IN ('r','p','v','m','f')
+     AND n.nspname NOT IN ('pg_catalog','information_schema')
+     AND n.nspname NOT LIKE 'pg_toast%'
+     AND n.nspname NOT LIKE 'pg_temp_%'
+), summary_relations AS (
+   SELECT c.oid
+   FROM pg_catalog.pg_class c
+   JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+   WHERE n.nspname=%s
+     AND c.relname IN ('invoice_financial_summary','payment_financial_summary')
+     AND c.relkind IN ('r','p','v','m')
+), business_schemas AS (
+   SELECT oid FROM pg_catalog.pg_namespace
+   WHERE nspname NOT IN ('pg_catalog','information_schema')
+     AND nspname NOT LIKE 'pg_toast%'
+     AND nspname NOT LIKE 'pg_temp_%'
+)
+SELECT
+   (current_database()=%s AND session_user=%s AND current_user=%s
      AND current_setting('transaction_read_only')='on') AS verified_identity,
-  (SELECT count(*)::int FROM pg_catalog.pg_class c
-   JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
-   WHERE n.nspname=%s AND
-     c.relname IN ('invoice_financial_summary','payment_financial_summary')
-     AND c.relkind IN ('r','p','v','m')) AS summary_objects,
-  (SELECT count(*)::int FROM pg_catalog.pg_class c
-   JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
-   WHERE n.nspname=%s AND
-     c.relname IN ('invoice_financial_summary','payment_financial_summary')
-     AND c.relkind IN ('r','p','v','m')
-     AND pg_catalog.has_table_privilege(current_user,c.oid,'SELECT')
-  ) AS selectable_objects,
-  (SELECT count(*)::int FROM pg_catalog.pg_class c
-   JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
-   WHERE n.nspname=%s AND
-     c.relname IN ('invoice_financial_summary','payment_financial_summary')
-     AND c.relkind IN ('r','p','v','m')
-     AND (pg_catalog.has_table_privilege(current_user,c.oid,'INSERT')
-       OR pg_catalog.has_table_privilege(current_user,c.oid,'UPDATE')
-       OR pg_catalog.has_table_privilege(current_user,c.oid,'DELETE')
-       OR pg_catalog.has_table_privilege(current_user,c.oid,'TRUNCATE'))
-  ) AS write_grant_objects
+   (SELECT count(*)::int FROM pg_catalog.pg_roles
+    WHERE rolname=current_user AND rolcanlogin AND NOT rolsuper
+      AND NOT rolbypassrls AND NOT rolcreatedb AND NOT rolcreaterole
+      AND NOT rolreplication) AS restricted_status_role,
+   (SELECT count(*)::int FROM summary_relations) AS summary_objects,
+   (SELECT count(*)::int FROM business_relations r
+    WHERE pg_catalog.has_table_privilege(current_user,r.oid,'SELECT')
+   ) AS business_read_grants,
+   (SELECT count(*)::int FROM business_relations r
+    WHERE pg_catalog.has_table_privilege(current_user,r.oid,'INSERT')
+       OR pg_catalog.has_table_privilege(current_user,r.oid,'UPDATE')
+       OR pg_catalog.has_table_privilege(current_user,r.oid,'DELETE')
+       OR pg_catalog.has_table_privilege(current_user,r.oid,'TRUNCATE')
+   ) AS business_write_grants,
+   (SELECT count(*)::int FROM business_schemas s
+    WHERE pg_catalog.has_schema_privilege(current_user,s.oid,'CREATE')
+   ) AS schema_create_grants,
+   pg_catalog.has_database_privilege(current_user,current_database(),'CREATE')
+   AS database_create_grant
 """
 
 def _enabled():
@@ -124,16 +142,19 @@ def _probe_pg_catalog():
             try:
                 cur.execute("SET LOCAL statement_timeout = '3000ms'")
                 cur.execute("SET LOCAL lock_timeout = '1000ms'")
-                cur.execute(CATALOG_SQL,(DATABASE,READER,READER,SCHEMA,SCHEMA,SCHEMA))
+                cur.execute(CATALOG_SQL,(SCHEMA,DATABASE,READER,READER))
                 row=cur.fetchone()
-                if row is None or len(row)!=4:
+                if row is None or len(row)!=7:
                     raise ValueError("DB_STATUS_CATALOG_SHAPE_CHANGED")
-                identity,objects,selectable,writable=row
-                if (identity is not True or type(objects) is not int
-                    or type(selectable) is not int or type(writable) is not int
-                    or not 0<=objects<=2 or not 0<=selectable<=2
-                    or not 0<=writable<=2 or writable!=0):
-                    raise ValueError("DB_STATUS_CATALOG_PRIVILEGE_INVALID")
+                (identity,restricted,objects,readable,writable,
+                    schema_create,database_create)=row
+                if (identity is not True or type(restricted) is not int
+                    or restricted!=1 or type(objects) is not int
+                    or objects!=2 or type(readable) is not int
+                    or readable!=0 or type(writable) is not int
+                    or writable!=0 or type(schema_create) is not int
+                    or schema_create!=0 or database_create is not False):
+                    raise ValueError("DB_STATUS_ROLE_NOT_METADATA_ONLY")
             finally:
                 cur.execute("ROLLBACK")
     return {
@@ -141,8 +162,9 @@ def _probe_pg_catalog():
         "source":"LIVE_POSTGRESQL_PG_CATALOG",
         "connected":True,
         "summary_objects_found":objects,
-        "summary_objects_selectable":selectable,
-        "summary_write_grants":0,
+        "business_data_read_grants":0,
+        "business_data_write_grants":0,
+        "metadata_only_role_verified":True,
         "financial_rows_accessed":False,
         "employee_record_isolation_verified":False,
         "employee_financial_reports_enabled":False,
@@ -230,7 +252,7 @@ async function refresh(){
    if(!response.ok||data.connected!==true)throw Error('Connection not verified');
    conn.textContent='CONNECTED';
    document.getElementById('found').textContent=String(data.summary_objects_found);
-   report.textContent=data.summary_objects_selectable===2&&data.summary_write_grants===0?'READ-ONLY':'REVIEW REQUIRED';
+   report.textContent=data.metadata_only_role_verified===true&&data.business_data_read_grants===0&&data.business_data_write_grants===0?'METADATA ONLY':'REVIEW REQUIRED';
    document.getElementById('detail').textContent='Live PostgreSQL metadata confirmed; employee financial access remains disabled.';
  } catch(err) {
    conn.textContent='NOT VERIFIED';report.textContent='NOT VERIFIED';
