@@ -48,7 +48,7 @@ class InplaceRouteTests(unittest.TestCase):
         self.app.testing=True
 
     def call(self,method="GET", *, account=None, rows=None, extra=None,
-             headers=None, env=None):
+             headers=None, env=None, role="r3113_login_a"):
         request_headers=dict(headers or {})
         if method not in ("GET","HEAD","OPTIONS"):
             request_headers.setdefault("Origin",BASE)
@@ -59,7 +59,9 @@ class InplaceRouteTests(unittest.TestCase):
               patch.object(sessions.auth,"get_user",
                   return_value=account or user()),
               patch.object(route,"read_tenant_source_only",
-                  return_value=[] if rows is None else rows) as reader):
+                  return_value=[] if rows is None else rows) as reader,
+              patch.object(route,"_binding_for_uid",
+                  return_value=(role,Path("/run/secrets/r3114-owner-a.env")))):
             with self.app.test_client() as client:
                 if account is not False:
                     client.set_cookie(sessions.SESSION_COOKIE,"not-a-real-cookie",
@@ -80,7 +82,8 @@ class InplaceRouteTests(unittest.TestCase):
     def test_only_sanitized_synthetic_marker_is_returned(self):
         for code in ("QA-A","QA-B"):
             with self.subTest(code=code):
-                resp,read=self.call(rows=synthetic(code))
+                resp,read=self.call(rows=synthetic(code),role=(
+                    "r3113_login_a" if code=="QA-A" else "r3113_login_b"))
                 self.assertEqual(resp.status_code,200)
                 self.assertEqual(resp.json["synthetic_owner_fixture_markers"],[code])
                 self.assertEqual(resp.json["fixture_state"],
@@ -106,6 +109,14 @@ class InplaceRouteTests(unittest.TestCase):
                 self.assertNotIn("001505",resp.get_data(as_text=True))
                 self.assertNotIn("999",resp.get_data(as_text=True))
                 self.assertFalse(resp.json["financial_execution_enabled"])
+
+
+    def test_wrong_qa_marker_or_extra_pg_role_denied(self):
+        response,_=self.call(rows=synthetic("QA-B"),role="r3113_login_a")
+        self.assertEqual(response.status_code,503)
+        response,read=self.call(role="r3113_login_c")
+        self.assertEqual(response.status_code,403)
+        read.assert_not_called()
 
     def test_account_owner_headers_and_query_params_blocked(self):
         for extra,headers in (
