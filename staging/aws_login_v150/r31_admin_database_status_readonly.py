@@ -114,10 +114,7 @@ def _secret_conninfo():
     """Read only an operator-mounted non-root private secret, never echo it."""
     name=os.environ.get(SECRET_ENV,"")
     file=Path(name)
-    if (not name.startswith("/run/secrets/")
-        or file.parent!=Path("/run/secrets")
-        or file.name in ("",".","..")
-        or ".." in file.parts):
+    if file != Path("/run/secrets/r31-dbstatus.conninfo"):
         raise ValueError("DB_STATUS_SECRET_UNAPPROVED")
     if file.is_symlink() or not file.is_file() or file.parent.is_symlink():
         raise ValueError("DB_STATUS_SECRET_UNSAFE")
@@ -164,6 +161,10 @@ def _probe_pg_catalog():
     """
     import psycopg
     from psycopg.conninfo import conninfo_to_dict
+    # No libpq environment fallback or overridable service files.
+    # Only the exact operator-mounted conninfo file supplies credentials.
+    if any(key.startswith("PG") for key in os.environ):
+        raise ValueError("DB_STATUS_UNAPPROVED_LIBPQ_ENV")
     conninfo=_secret_conninfo()
     config=conninfo_to_dict(conninfo)
     # Do not allow libpq service files, TCP fallback targets or
