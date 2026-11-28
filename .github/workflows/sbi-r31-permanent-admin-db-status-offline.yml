@@ -1,0 +1,36 @@
+name: R31 Permanent Admin Database Status (offline only)
+on:
+  push:
+    branches:
+      - feature/sbi-r31-permanent-admin-database-status-source-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  admin-only-database-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Flask test dependency only
+        run: python3 -m pip install 'Flask>=3.1,<4'
+      - name: Test new Database Status source, no PostgreSQL connection
+        run: |
+          python3 -B -m unittest discover \
+            -s staging/aws_login_v150 \
+            -p 'test_r31_admin_database_status_readonly.py' -v
+      - name: Never imply live PostgreSQL or release approval
+        if: always()
+        run: |
+          echo "R31_ADMIN_DATABASE_STATUS_FAKE_PG_UNIT_TESTS_ONLY=YES"
+          echo "R31_ADMIN_DATABASE_STATUS_ACTUAL_PG_SOCKET=NOT_CONNECTED"
+          echo "R31_ADMIN_DATABASE_STATUS_AWS_RELEASE=NOT_DEPLOYED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
