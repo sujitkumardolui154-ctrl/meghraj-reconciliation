@@ -1,0 +1,55 @@
+name: SBI R31 Stages 1-4 Combined Readonly Gate (New Targeted QA Only)
+
+on:
+  push:
+    branches:
+      - feature/sbi-r31-stages1-4-combined-readonly-20261129
+    paths:
+      - development/qa_reuse/r31_stages1_4_combined.py
+      - development/qa_reuse/r31_stages1_4_evidence.json
+      - development/qa_reuse/test_r31_stages1_4_combined.py
+      - development/qa_reuse/R31_STAGES1_4_COMBINED_RUNBOOK.md
+      - .github/workflows/sbi-r31-stages1-4-combined-readonly.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  only-new-combined-gate-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout exact combined source without saved credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Execute only NEW Stage 1-4 source/metadata contract tests
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover \
+            -s development/qa_reuse \
+            -p 'test_r31_stages1_4_combined.py' -v
+      - name: Assert combined source-only preflight stops without AWS
+        run: |
+          set -euo pipefail
+          set +e
+          status="$(python3 -B -u \
+            development/qa_reuse/r31_stages1_4_combined.py \
+            --source-sha "$GITHUB_SHA" --mode source-only)"
+          rc=$?
+          set -e
+          printf '%s\n' "$status"
+          test "$rc" -eq 2
+          grep -Fq 'R31_COMBINED_STAGE1_SCHEMA=PENDING_AWS_READONLY_SCHEMA_CHECK' <<< "$status"
+          grep -Fq 'R31_COMBINED_STAGE2_SOURCE_AUTHORIZATION=BLOCKED' <<< "$status"
+          grep -Fq 'R31_COMBINED_STAGE3_PERMANENT_BACKEND=BLOCKED' <<< "$status"
+          grep -Fq 'R31_COMBINED_STAGE4_SECURITY_ROLLBACK=BLOCKED' <<< "$status"
+          grep -Fq 'R31_COMBINED_HISTORICAL_QA_REEXECUTED=0' <<< "$status"
+          grep -Fq 'R31_COMBINED_PRODUCTION_RELEASE=BLOCKED' <<< "$status"
+          grep -Fq 'R31_COMBINED_FINANCIAL_APPLY=LOCKED' <<< "$status"
+          echo 'R31_COMBINED_OFFLINE_TARGETED_CONTRACT=PASS_SOURCE_ONLY_NO_DEPLOY'
