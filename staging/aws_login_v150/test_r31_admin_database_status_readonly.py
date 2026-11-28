@@ -24,8 +24,9 @@ CATALOG={
     "source":"LIVE_POSTGRESQL_PG_CATALOG",
     "connected":True,
     "summary_objects_found":2,
-    "summary_objects_selectable":2,
-    "summary_write_grants":0,
+    "business_data_read_grants":0,
+    "business_data_write_grants":0,
+    "metadata_only_role_verified":True,
     "financial_rows_accessed":False,
     "employee_record_isolation_verified":False,
     "employee_financial_reports_enabled":False,
@@ -65,6 +66,30 @@ class R31DbStatusTests(unittest.TestCase):
         self.assertEqual(data.status_code,200)
         self.assertEqual(data.json,CATALOG)
         pg.assert_called_once_with()
+
+    def test_dedicated_status_role_has_no_business_or_inherited_privileges(self):
+        # pg_catalog result is synthetic; actual DB auth remains NOT TESTED.
+        valid=(True,1,2,0,0,0,False,0)
+        self.assertEqual(feature._validate_catalog_row(valid),2)
+        for index,changed in (
+            (0,False),  # Wrong connection or not read-only
+            (1,0),      # Superuser, BYPASSRLS, or unapproved role flags
+            (2,1),      # Summary schema contract changed
+            (3,1),      # Any business table read grant
+            (4,1),      # Any business table write grant
+            (5,1),      # Any business schema CREATE grant
+            (6,True),   # Database CREATE privilege
+            (7,1),      # Any role membership/inherited grants
+        ):
+            with self.subTest(index=index),self.assertRaises(ValueError):
+                bad=list(valid)
+                bad[index]=changed
+                feature._validate_catalog_row(tuple(bad))
+
+    def test_existing_broad_report_reader_is_not_used_as_admin_status_secret(self):
+        self.assertEqual(feature.READER,"sbi_r31_dbstatus_login")
+        self.assertNotEqual(feature.READER,"sbi_pr129_report_login")
+        self.assertEqual(feature.SOCKET,"/var/run/postgresql")
 
     def test_missing_unprivileged_disabled_sessions_never_trigger_pg(self):
         with patch.object(feature,"_probe_pg_catalog") as pg:
@@ -119,6 +144,8 @@ class R31DbStatusTests(unittest.TestCase):
         self.assertIn(b"Financial Apply: LOCKED",r.data)
         self.assertIn("frame-ancestors 'none'",
                       r.headers["Content-Security-Policy"])
+        self.assertNotIn("'unsafe-inline'",r.headers["Content-Security-Policy"])
+        self.assertIn("'sha256-",r.headers["Content-Security-Policy"])
 
     def test_secret_path_and_file_permissions_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
