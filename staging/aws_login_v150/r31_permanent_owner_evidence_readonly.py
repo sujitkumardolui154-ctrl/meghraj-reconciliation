@@ -16,8 +16,23 @@ import stat
 from urllib.parse import quote
 
 from flask import Blueprint, g, jsonify, request
-from payment_evidence_upload import _store
-from payment_received_ledger import TABLE
+
+# This reader does not import the Excel upload/ledger packages at import time:
+# they import openpyxl, while querying an existing SQLite ledger does not.
+# This table name is pinned to payment_received_ledger.TABLE in source tests.
+TABLE="payment_received_evidence_v1"
+
+def _store():
+    """Same private-root checks as payment_evidence_upload._store, no writes."""
+    raw=os.environ.get("SBI_PAYMENT_EVIDENCE_DIR","")
+    base=Path(raw)
+    if not raw or not base.is_absolute() or base.is_symlink() or not base.is_dir():
+        raise OSError("Private payment evidence storage not configured")
+    info=base.stat()
+    if (info.st_uid != os.geteuid()
+        or stat.S_IMODE(info.st_mode) != 0o700):
+        raise OSError("Private payment evidence permissions are invalid")
+    return base
 
 FLAG="SBI_R31_PAYMENT_SOURCE_READONLY_ENABLED"
 VALUE="owner-evidence-readonly-v1"
