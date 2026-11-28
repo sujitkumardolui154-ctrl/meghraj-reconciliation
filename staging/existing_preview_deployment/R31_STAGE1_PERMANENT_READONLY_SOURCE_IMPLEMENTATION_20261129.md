@@ -16,3 +16,17 @@ R31_CENTRAL_POSTGRESQL_DATA_CONNECTED=NO
 R31_QA_POSTGRESQL_REAL_HTTPS_A_B=NOT_TESTED
 FINANCIAL_APPLY=LOCKED
 PRODUCTION_RELEASE=BLOCKED
+
+## 2026-11-29 targeted AWS import failure and correction
+
+Operator supplied the result `ModuleNotFoundError: No module named 'openpyxl'` while importing the Stage 1 test. **No Stage 1 tests ran** in that attempt. This is a development environment dependency error, not a bank/database defect.
+
+The permanent **read-only source reader** has been decoupled at import time from `payment_evidence_upload.py` and `payment_received_ledger.py`. Those upload/ledger modules import openpyxl for XLSX operations; simply reading already-persisted SQLite source evidence does not require workbook processing.
+
+The new reader pins the existing table name (`payment_received_evidence_v1`) and performs the same strict private directory ownership/mode checks as the existing uploader, without importing it or invoking its schema-creating connection helper. The focused unit suite now checks the table-name contract and refusal of unsafe directory permissions. This is a **source patch only**. No AWS service, PostgreSQL role, Firebase configuration or private ledger has been altered.
+
+The overall application image still installs `openpyxl` from its approved `requirements.txt` for Excel upload functionality. Do **not** delete that dependency from the full application or modify the running production Python environment. The standalone source-read offline tests need Flask only.
+
+`R31_STAGE1_CORRECTED_TESTS=AWAITING_AWS_OPERATOR_OUTPUT`  
+`FINANCIAL_APPLY=LOCKED`  
+`PRODUCTION_RELEASE=BLOCKED`
