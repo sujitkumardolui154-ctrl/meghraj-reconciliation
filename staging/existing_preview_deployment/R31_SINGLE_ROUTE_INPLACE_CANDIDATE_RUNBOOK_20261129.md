@@ -62,3 +62,34 @@ Because the current QA database is **empty**, a successful read gives `fixture_s
 `R31_SINGLE_ROUTE_INPLACE_DEPLOYMENT=APPROVAL_REQUIRED`
 `R31_SINGLE_ROUTE_FINANCIAL_APPLY=LOCKED`
 `R31_SINGLE_ROUTE_PRODUCTION_RELEASE=BLOCKED`
+
+
+## Source-only verification, no deployment
+
+The additional `verify_r31_single_route_source_only.py` audits the exact worktree SHA, original `sslip.io/login` policy, source syntax, default-off startup guards, dedicated QA Postgres pin, and candidate-image exclusion of the broad staging module. It makes no Docker, database, Firebase or HTTPS calls.
+
+Run it from a clean SHA-pinned detached worktree:
+
+```bash
+python3 -B -u staging/existing_preview_deployment/verify_r31_single_route_source_only.py \
+  --source-sha <EXACT_REVIEWED_40_CHARACTER_GIT_COMMIT>
+```
+
+If Flask and Firebase Admin imports are already available in the chosen **QA development Python environment**, run only:
+
+```bash
+python3 -B -m unittest discover -s staging/aws_login_v150 \
+  -p 'test_r31_inplace_single_route_candidate.py' -v
+```
+
+Offline tests mock the Firebase verification and PostgreSQL adapter; they do not reach either external system. As of writing, **AWS operator execution and GitHub Actions success are not yet evidenced**.
+
+### Known limitations requiring separate approvals before a runtime trial
+
+- Full running AWS app import / URL-map precedence with the `/api/<path:route>` catchall has **not** been accepted in a container on the current Lightsail environment. Source-level checks are not sufficient.
+- The existing public hostname's IPv4/IPv6 network reachability, TLS routing/mTLS replacement decision, QA route allowlist, rate limits, staff scope and monitoring must be separately approved.
+- The proposed candidate image still preserves existing application-side report/upload routes. The phrase "single-route" refers to the **one additional RLS QA endpoint**, not the removal of all existing application endpoints.
+- The original `r31_11_4_runtime_rls_adapter.py` remains unchanged. A future security review must confirm secret mount isolation and the new public-facing runtime's private QA database access boundary before authorizing any network attachment.
+- Synthetic marker fixtures must be explicitly authorized and cleaned up; no real customer or bank financial rows are allowed.
+
+Do **not** set the new feature flag on the running login container, attach it to a PostgreSQL private network, modify Caddy, mount secrets, or deploy the candidate Dockerfile based only on this source review.
