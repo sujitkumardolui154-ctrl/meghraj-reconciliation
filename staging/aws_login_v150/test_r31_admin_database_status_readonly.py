@@ -149,6 +149,12 @@ class R31DbStatusTests(unittest.TestCase):
         self.assertNotIn("payment_received_ledger",imports)
         self.assertNotIn("payment_evidence_upload",imports)
 
+    def test_page_uses_existing_caddy_routing_no_proxy_change(self):
+        source=(ROOT/"staging/aws_login_v150/Caddyfile.workspace").read_text()
+        self.assertIn("/control-tower/*",source)
+        self.assertTrue(feature.PAGE_ROUTE.startswith("/control-tower/"))
+        self.assertTrue(feature.STATUS_ROUTE.startswith("/control-tower/api/"))
+
     def test_default_off_app_registration(self):
         app=(ROOT/"staging/aws_login_v150/app.py").read_text()
         self.assertIn('os.environ.get("SBI_R31_DB_STATUS_ENABLED")',app)
