@@ -437,32 +437,34 @@ def create_invoice_gst_blueprint(can_read, can_create, csrf_valid,
             return failure("GST_REPORT_VIEWER_PERMISSION_REQUIRED", 403)
         month = request.args.get("month", "")
         if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month) is None:
-            return failure("INVALID_SERVICE_MONTH", 400)
-        year_start = financial_year(date.fromisoformat(month + "-01"))
-        if request.args.get("fy", year_start) != year_start:
-            return failure("FY_SERVICE_MONTH_CONFLICT", 422)
+            return failure("INVALID_INVOICE_MONTH", 400)
+        # Report period is the month of actual invoice issue, NOT dispatch
+        # month or the start of a consolidated service period (GST-01.1).
+        month_start = month + "-01"
+        report_fy = financial_year(date.fromisoformat(month_start))
+        if request.args.get("fy", report_fy) != report_fy:
+            return failure("FY_INVOICE_MONTH_CONFLICT", 422)
         try:
             with private_db() as conn, conn.cursor() as cur:
-                # An invoice spanning Sept-Oct must not silently enter only
-                # September GST, nor be duplicated in October. Until an
-                # accounting policy allocates the service period, block the
-                # affected monthly report rather than misrepresenting it.
+                # Existing invoices store FY from their first service date.
+                # Cross-FY issuance cannot silently display a wrong FY in the
+                # approved 16-column GST report. Preserve source evidence and
+                # fail closed pending a separately signed FY presentation rule.
                 cur.execute(
                     """SELECT 1 FROM sbi_invoice_gst.invoices i
                        WHERE i.status='FINALIZED'
-                         AND date_trunc('month',i.service_from)
-                             <> date_trunc('month',i.service_to)
-                         AND i.service_from < (CAST(%s AS date) + INTERVAL '1 month')
-                         AND i.service_to >= CAST(%s AS date)
+                         AND i.invoice_date >= CAST(%s AS date)
+                         AND i.invoice_date < (CAST(%s AS date) + INTERVAL '1 month')
+                         AND i.fy <> %s
                          AND NOT EXISTS (
                              SELECT 1 FROM sbi_invoice_gst.invoice_number_cancellations c
                              WHERE c.invoice_no=i.invoice_no
                          )
                        LIMIT 1""",
-                    (month + "-01", month + "-01"),
+                    (month_start, month_start, report_fy),
                 )
                 if cur.fetchone() is not None:
-                    return failure("MULTI_MONTH_GST_REPORT_PERIOD_POLICY_PENDING", 409)
+                    return failure("INVOICE_DATE_FY_POLICY_REVIEW_REQUIRED", 409)
                 cur.execute(
                     """SELECT invoice_no, service_month, fy,
                               invoice_branch, invoice_generate_location,
@@ -472,14 +474,15 @@ def create_invoice_gst_blueprint(can_read, can_create, csrf_valid,
                               sgst::text AS sgst, total::text AS total,
                               status, verification_flags
                        FROM sbi_invoice_gst.invoices
-                       WHERE service_month_key=%s AND fy=%s
+                       WHERE invoice_date >= CAST(%s AS date)
+                             AND invoice_date < (CAST(%s AS date) + INTERVAL '1 month')
                              AND status='FINALIZED'
                              AND NOT EXISTS (
                                  SELECT 1 FROM sbi_invoice_gst.invoice_number_cancellations c
                                  WHERE c.invoice_no=sbi_invoice_gst.invoices.invoice_no
                              )
                        ORDER BY invoice_no LIMIT %s""",
-                    (month, year_start, MAX_EXPORT_ROWS + 1),
+                    (month_start, month_start, MAX_EXPORT_ROWS + 1),
                 )
                 rows = cur.fetchall()
             if len(rows) > MAX_EXPORT_ROWS:
@@ -493,7 +496,11 @@ def create_invoice_gst_blueprint(can_read, can_create, csrf_valid,
             for cell in sheet[1]:
                 cell.font = Font(bold=True, color="FFFFFF")
                 cell.fill = PatternFill("solid", fgColor="17365D")
+            seen_invoice_numbers = set()
             for record in rows:
+                if record["invoice_no"] in seen_invoice_numbers:
+                    return failure("DUPLICATE_INVOICE_IN_GST_REPORT", 409)
+                seen_invoice_numbers.add(record["invoice_no"])
                 values = gst_row(record)
                 sheet.append([
                     float(values[i]) if i in (10,11,12,13) else safe_excel_cell(values[i])
@@ -517,6 +524,8 @@ def create_invoice_gst_blueprint(can_read, can_create, csrf_valid,
             )
             response.headers["X-Report-Rows"] = str(len(rows))
             response.headers["X-GST-Contract-Columns"] = str(len(HEADERS))
+            response.headers["X-GST-Period-Basis"] = "INVOICE_DATE_MONTH"
+            response.headers["X-Service-Period-Preserved"] = "true"
             response.headers["X-Reconciliation-Executed"] = "false"
             response.headers["Cache-Control"] = "private, no-store"
             return response
