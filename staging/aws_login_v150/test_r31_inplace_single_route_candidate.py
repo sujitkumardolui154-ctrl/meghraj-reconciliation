@@ -65,6 +65,7 @@ class InplaceRouteTests(unittest.TestCase):
             with self.app.test_client() as client:
                 if account is not False:
                     client.set_cookie(sessions.SESSION_COOKIE,"not-a-real-cookie",
+                                      domain="sbi-preview.13-232-241-221.sslip.io",
                                       secure=True)
                 result=client.open(route.ROUTE+(extra or ""),method=method,
                                    headers=request_headers,base_url=BASE)
