@@ -30,3 +30,23 @@ The overall application image still installs `openpyxl` from its approved `requi
 `R31_STAGE1_CORRECTED_TESTS=AWAITING_AWS_OPERATOR_OUTPUT`  
 `FINANCIAL_APPLY=LOCKED`  
 `PRODUCTION_RELEASE=BLOCKED`
+
+## Operator PASS evidence — 2026-11-29 IST
+
+Operator terminal excerpt for commit `650cd7045bcd6788b3065016ea1f1f08cde4773f`:
+
+```text
+Ran 1 test in 0.021s
+OK
+R31_STAGE1_IMPORT_REGRESSION=PASS
+```
+
+Earlier operator screenshot at commit `464273c996478051c5105775afa5635b9480fded` reported `Ran 14 tests` and `FAILED (failures=1)`, with the failure trace matching a static assertion that searched a Python source comment for `import openpyxl`. The test assertion was replaced with Python AST-based import analysis; no runtime API code changed between these two commits.
+
+**Result:** all 14 targeted Stage 1 cases have passed across these two test executions (13 on the earlier revision, 1 corrected regression on the later revision). This is NOT a claim that 14 tests ran together on the final revision, nor a live Firebase/AWS/PostgreSQL acceptance. No GitHub Actions run was available when the source receipt was prepared.
+
+`R31_STAGE1_TARGETED_OFFLINE_QA=PASS_COMBINED_OPERATOR_EVIDENCE`
+`R31_STAGE1_LIVE_HTTPS_API=NOT_TESTED`
+`R31_STAGE1_PERMANENT_AWS_DEPLOYMENT=NOT_PERFORMED`
+`FINANCIAL_APPLY=LOCKED`
+`PRODUCTION_RELEASE=BLOCKED`
