@@ -62,6 +62,14 @@ app.register_blueprint(payment_received_reports)
 from reconciliation_readiness import reconciliation_readiness
 app.register_blueprint(reconciliation_readiness)
 
+# R31 Stage 1: permanent employee-owner source evidence API (OFF by default).
+# Reuses the EXISTING immutable private payment-evidence ledger, not the QA
+# Postgres adapter. SQLite opens strictly mode=ro with no schema creation.
+# This enables source visibility only, never invoice allocation/finance Apply.
+if os.environ.get("SBI_R31_PAYMENT_SOURCE_READONLY_ENABLED") == "owner-evidence-readonly-v1":
+    from r31_permanent_owner_evidence_readonly import owner_evidence_readonly
+    app.register_blueprint(owner_evidence_readonly)
+
 # R31 in-place, same-host single-route QA CANDIDATE (disabled by default).
 # Register exactly one GET-readonly RLS verification endpoint, independently
 # of the older, broad R31 private-staging flag that also registers QA sync.
