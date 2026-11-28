@@ -53,6 +53,7 @@ class InplaceRouteTests(unittest.TestCase):
         if method not in ("GET","HEAD","OPTIONS"):
             request_headers.setdefault("Origin",BASE)
         with (patch.dict(os.environ,ENV if env is None else env,clear=True),
+              patch.object(sessions,"ORIGINS",set(sessions.ORIGINS)|{BASE}),
               patch.object(sessions,"firebase_app",return_value=object()),
               patch.object(sessions.auth,"verify_session_cookie",
                   return_value={"uid":"synthetic-r31-qa-a"}),
