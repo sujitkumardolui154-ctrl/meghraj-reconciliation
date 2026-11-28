@@ -53,7 +53,7 @@ class ReadOnlyFakeCursor:
         assert "invoice_date < (CAST(%s AS date) + INTERVAL '1 month')" in sql
         assert "service_month_key=%s" not in sql
         assert "invoice_number_cancellations" in sql
-        self.kind = "fy_guard" if "SELECT 1 FROM" in sql else "export"
+        self.kind = "fy_guard" if sql.lstrip().startswith("SELECT 1 FROM") else "export"
         self.params = params
         self.owner.queries.append((self.kind, sql, params))
 
