@@ -72,9 +72,12 @@ def _admin():
 def _secret_conninfo():
     """Read only an operator-mounted non-root private secret, never echo it."""
     name=os.environ.get(SECRET_ENV,"")
-    if not name.startswith("/run/secrets/"):
-        raise ValueError("DB_STATUS_SECRET_UNAPPROVED")
     file=Path(name)
+    if (not name.startswith("/run/secrets/")
+        or file.parent!=Path("/run/secrets")
+        or file.name in ("",".","..")
+        or ".." in file.parts):
+        raise ValueError("DB_STATUS_SECRET_UNAPPROVED")
     if file.is_symlink() or not file.is_file() or file.parent.is_symlink():
         raise ValueError("DB_STATUS_SECRET_UNSAFE")
     metadata=file.stat()
