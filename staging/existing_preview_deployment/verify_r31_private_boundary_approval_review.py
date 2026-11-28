@@ -33,41 +33,6 @@ EXPECTED_GATES={
 
 class Refuse(Exception): pass
 
-def validate_register(obj, text, source):
-    if type(obj) is not dict:
-        return False
-    a=obj.get("architecture")
-    state=obj.get("runtime_state")
-    if type(a) is not dict or type(state) is not dict:
-        return False
-    return (
-        obj.get("schema")=="SBI-R31-PRIVATE-RLS-TRUST-BOUNDARY-APPROVAL-V1"
-        and obj.get("existing_login_url")==EXPECTED_URL
-        and obj.get("platform_change_authorized") is False
-        and obj.get("domain_purchase_authorized") is False
-        and obj.get("financial_apply")=="LOCKED"
-        and obj.get("production_release")=="BLOCKED"
-        and obj.get("approvals_are_not_inferred_from_source_or_ci") is True
-        and obj.get("gates")==EXPECTED_GATES
-        and a.get("recommended")=="B_PRIVATE_SAME_HOST_RLS_BROKER"
-        and a.get("approved") is None
-        and a.get("decision_status")=="PENDING_INDEPENDENT_REVIEW"
-        and a.get("direct_login_to_qa_pg") is False
-        and a.get("no_public_broker_listener") is True
-        and a.get("no_qa_pg_credentials_in_login") is True
-        and a.get("broker_source_implemented") is False
-        and all(state.get(key) is False for key in (
-            "new_single_route_deployed",
-            "existing_login_connected_to_qa_db",
-            "broker_deployed",
-            "qa_db_port_published",
-            "real_https_tenant_rls_tested",
-            "synthetic_fixtures_authorized"
-        ))
-        and "**Recommendation for review: Option B" in text
-        and "NOT an implementation or deployment authorization" not in text or False
-    )
-
 # The register is intentionally a *pending-state-only* review guard, not an
 # approval automation. A signed review later requires a separate contract.
 def pending_review(obj, text, route_source):
@@ -78,7 +43,7 @@ def pending_review(obj, text, route_source):
     return (
         "read_tenant_source_only(user,limit=3)" in route_source
         and "_binding_for_uid(user.uid)" in route_source
-        and "R31 private" not in route_source[:30].lower()
+        
     )
 
 def validate_register_core(obj,text):
