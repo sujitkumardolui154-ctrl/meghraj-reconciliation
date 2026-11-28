@@ -197,6 +197,23 @@ class R31DbStatusTests(unittest.TestCase):
                       feature.CATALOG_SQL)
         self.assertEqual(feature.READER,"sbi_r31_dbstatus_login")
 
+    def test_permanent_image_omits_qa_pg_writers(self):
+        image=(ROOT/"staging/aws_login_v150/Dockerfile.r31_permanent_admin_db_status_candidate").read_text()
+        self.assertIn("COPY staging/aws_login_v150/r31_admin_database_status_readonly.py",image)
+        for forbidden in (
+            "COPY staging/aws_login_v150/r31_db_r31_owner_source_adapter.py",
+            "COPY staging/aws_login_v150/r31_db_r31_owner_report_adapter.py",
+            "COPY staging/aws_login_v150/r31_inplace_single_route_qa.py",
+            "COPY staging/aws_login_v150/r31_stage_blueprint.py",
+        ):
+            self.assertNotIn(forbidden,image)
+
+    def test_permanent_status_flag_disallows_broad_qa_runtime_flags(self):
+        app=(ROOT/"staging/aws_login_v150/app.py").read_text()
+        self.assertIn("R31_DB_STATUS_UNAPPROVED_MULTIFEATURE_FLAGS",app)
+        self.assertIn('"SBI_R31_PRIVATE_STAGING_ENABLED"',app)
+        self.assertIn('"SBI_R31_PAYMENT_SOURCE_READONLY_ENABLED"',app)
+
     def test_default_off_app_registration(self):
         app=(ROOT/"staging/aws_login_v150/app.py").read_text()
         self.assertIn('os.environ.get("SBI_R31_DB_STATUS_ENABLED")',app)
