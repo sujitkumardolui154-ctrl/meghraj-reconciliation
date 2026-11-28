@@ -21,8 +21,8 @@ DATABASE="sbi_reconciliation_main"
 READER="sbi_pr129_report_login"
 SOCKET="/var/run/postgresql"
 
-STATUS_ROUTE="/system/api/database-status"
-PAGE_ROUTE="/system/database-status"
+STATUS_ROUTE="/control-tower/api/database-status"
+PAGE_ROUTE="/control-tower/database-status"
 db_status_readonly=Blueprint("r31_admin_database_status_readonly",__name__)
 
 # Query only pg_catalog. No SELECT from finance summary views themselves.
@@ -221,7 +221,7 @@ async function refresh(){
  const conn=document.getElementById('conn'),report=document.getElementById('report');
  conn.textContent='Checking…'; report.textContent='Checking…';
  try {
-   const response=await fetch('/system/api/database-status',{credentials:'same-origin',cache:'no-store'});
+   const response=await fetch('/control-tower/api/database-status',{credentials:'same-origin',cache:'no-store'});
    const data=await response.json();
    if(!response.ok||data.connected!==true)throw Error('Connection not verified');
    conn.textContent='CONNECTED';
