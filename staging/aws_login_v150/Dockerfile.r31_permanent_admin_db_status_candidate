@@ -19,11 +19,8 @@ COPY staging/aws_login_v150/payment_received_ledger.py /app/payment_received_led
 COPY staging/aws_login_v150/payment_received_reports.py /app/payment_received_reports.py
 COPY staging/aws_login_v150/reconciliation_readiness.py /app/reconciliation_readiness.py
 COPY staging/aws_login_v150/reconciliation_review_adapter.py /app/reconciliation_review_adapter.py
-COPY staging/aws_login_v150/r31_db_r31_owner_source_adapter.py /app/r31_db_r31_owner_source_adapter.py
-COPY staging/aws_login_v150/r31_db_r31_owner_report_adapter.py /app/r31_db_r31_owner_report_adapter.py
-COPY staging/aws_login_v150/r31_db_r31_source_report_contract.py /app/r31_db_r31_source_report_contract.py
 COPY staging/aws_login_v150/r31_currency.py /app/r31_currency.py
-# Do not include synthetic PostgreSQL QA adapters or broad staging QA sync.
+# Omit all isolated QA PostgreSQL source/writer adapters and staging sync.
 # Do not include any financial engine/import writer modules.
 COPY staging/aws_login_v150/r31_permanent_owner_evidence_readonly.py /app/r31_permanent_owner_evidence_readonly.py
 COPY staging/aws_login_v150/r31_admin_database_status_readonly.py /app/r31_admin_database_status_readonly.py
