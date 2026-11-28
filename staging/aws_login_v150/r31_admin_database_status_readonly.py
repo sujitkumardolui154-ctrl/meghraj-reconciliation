@@ -68,7 +68,10 @@ SELECT
     WHERE pg_catalog.has_schema_privilege(current_user,s.oid,'CREATE')
    ) AS schema_create_grants,
    pg_catalog.has_database_privilege(current_user,current_database(),'CREATE')
-   AS database_create_grant
+   AS database_create_grant,
+   (SELECT count(*)::int FROM pg_catalog.pg_auth_members m
+    JOIN pg_catalog.pg_roles r ON r.oid=m.member
+    WHERE r.rolname=current_user) AS role_memberships
 """
 
 def _enabled():
@@ -114,6 +117,22 @@ def _secret_conninfo():
         raise ValueError("DB_STATUS_SECRET_INVALID")
     return conninfo
 
+def _validate_catalog_row(row):
+    """Validate the *dedicated* metadata-only role: no finance DB privileges."""
+    if row is None or len(row)!=8:
+        raise ValueError("DB_STATUS_CATALOG_SHAPE_CHANGED")
+    (identity,restricted,objects,readable,writable,
+        schema_create,database_create,memberships)=row
+    if (identity is not True or type(restricted) is not int
+        or restricted!=1 or type(objects) is not int
+        or objects!=2 or type(readable) is not int
+        or readable!=0 or type(writable) is not int
+        or writable!=0 or type(schema_create) is not int
+        or schema_create!=0 or database_create is not False
+        or type(memberships) is not int or memberships!=0):
+        raise ValueError("DB_STATUS_ROLE_NOT_METADATA_ONLY")
+    return objects
+
 def _probe_pg_catalog():
     """Only live DB proof allowed for an administrator status response.
 
@@ -144,17 +163,7 @@ def _probe_pg_catalog():
                 cur.execute("SET LOCAL lock_timeout = '1000ms'")
                 cur.execute(CATALOG_SQL,(SCHEMA,DATABASE,READER,READER))
                 row=cur.fetchone()
-                if row is None or len(row)!=7:
-                    raise ValueError("DB_STATUS_CATALOG_SHAPE_CHANGED")
-                (identity,restricted,objects,readable,writable,
-                    schema_create,database_create)=row
-                if (identity is not True or type(restricted) is not int
-                    or restricted!=1 or type(objects) is not int
-                    or objects!=2 or type(readable) is not int
-                    or readable!=0 or type(writable) is not int
-                    or writable!=0 or type(schema_create) is not int
-                    or schema_create!=0 or database_create is not False):
-                    raise ValueError("DB_STATUS_ROLE_NOT_METADATA_ONLY")
+                objects=_validate_catalog_row(row)
             finally:
                 cur.execute("ROLLBACK")
     return {
