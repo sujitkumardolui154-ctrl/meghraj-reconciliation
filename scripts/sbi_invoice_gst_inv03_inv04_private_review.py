@@ -195,10 +195,21 @@ def _new_file(path):
 
 def write_private_review(audit, pdf_data, gst_data, target):
     target = private_directory(target)
-    stem = "inv03_inv04_" + audit["source_sha256"][:12]
+    # New report version keeps existing 932-case historical evidence untouched.
+    stem = "inv03_inv04_policy_v2_" + audit["source_sha256"][:12]
     csv_path = target / (stem + "_exception_rows.csv")
     json_path = target / (stem + "_aggregate.json")
+    optional_path = target / (stem + "_optional_address_pin.csv")
     rows = row_exception_data(audit)
+    notices = audit.get("optional_notices", [])
+    if any((not isinstance(note, dict)
+            or type(note.get("row")) is not int
+            or not 2 <= note["row"] <= audit["canonical_count"] + 1
+            or note.get("status") not in ("NO ADDRESS", "NO PIN CODE"))
+           for note in notices):
+        raise PrivateReviewError("INVALID_OPTIONAL_ADDRESS_PIN_NOTICES")
+    if len(notices) != audit.get("optional_notice_count", 0):
+        raise PrivateReviewError("OPTIONAL_NOTICE_COUNT_MISMATCH")
     counts = audit["issue_counts"]
     report = {
         "milestone": "INV03_INV04_PRIVATE_OFFLINE_ACCEPTANCE",
@@ -209,6 +220,10 @@ def write_private_review(audit, pdf_data, gst_data, target):
         "issue_occurrences": audit["issue_count"],
         "distinct_affected_source_rows": len({i[1] for i in rows}),
         "issue_counts": counts,
+        "optional_notice_count": len(notices),
+        "optional_notice_counts": audit.get("optional_notice_counts", {}),
+        "optional_address_pin_report": optional_path.name,
+        "optional_address_pin_severity": "INFORMATIONAL_NOT_BLOCKING",
         "source_status": audit["source_status"],
         "review_records_written": len(rows),
         "review_status": "ALL_EXCEPTIONS_PENDING_INDEPENDENT_REVIEW",
@@ -228,6 +243,11 @@ def write_private_review(audit, pdf_data, gst_data, target):
             writer = csv.writer(stream)
             writer.writerow(COLS)
             writer.writerows(rows)
+        with os.fdopen(_new_file(optional_path), "w", newline="", encoding="utf-8") as stream:
+            created.append(optional_path)
+            writer = csv.writer(stream)
+            writer.writerow(("Source Sheet", "Source Row", "Address/PIN Status", "Severity"))
+            writer.writerows(("Clean Branch Master", note["row"], note["status"], "INFORMATIONAL") for note in notices)
         with os.fdopen(_new_file(json_path), "w", encoding="utf-8") as stream:
             created.append(json_path)
             json.dump(report, stream, indent=2, sort_keys=True)
@@ -276,6 +296,7 @@ def main(argv=None):
         return 2
     print("INV03_EXCEPTION_REVIEW_CSV=" + str(csv_path))
     print("INV03_INV04_AGGREGATE_REPORT=" + str(json_path))
+    print("INV03_OPTIONAL_ADDRESS_PIN_CSV=" + str(json_path.parent / report["optional_address_pin_report"]))
     print(json.dumps(report, indent=2, sort_keys=True))
     print("INV03_INV04_COMPLETED=REVIEW_ONLY_NOT_LIVE_ACCEPTANCE")
     return 0
