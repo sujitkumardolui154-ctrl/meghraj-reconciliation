@@ -58,8 +58,11 @@ class PrivateMasterWorkbookGateTests(unittest.TestCase):
             self.assertFalse(result["automatic_database_write"])
             self.assertEqual(result["source_status"],
                              "WORKING_REVIEW_NOT_APPROVED_FOR_AUTOMATIC_IMPORT")
-            self.assertEqual(result["issue_counts"]["CANONICAL_ADDRESS_MISSING"],1)
+            self.assertNotIn("CANONICAL_ADDRESS_MISSING", result["issue_counts"])
+            self.assertEqual(result["optional_notice_counts"]["NO ADDRESS"],1)
+            self.assertEqual(result["optional_notice_count"],1)
             self.assertEqual(result["issue_counts"]["INVOICE_GENERATION_LOCATION_NOT_PROVEN"],1)
+            self.assertEqual(result["candidates"][1]["Address Review Status"],"NO ADDRESS")
             public = gate.safe_audit_summary(result)
             self.assertNotIn("candidates", public)
             self.assertNotIn("issues", public)
