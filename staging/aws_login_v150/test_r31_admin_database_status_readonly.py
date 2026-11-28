@@ -161,7 +161,7 @@ class R31DbStatusTests(unittest.TestCase):
     def test_catalog_uses_no_financial_table_select(self):
         sql=feature.CATALOG_SQL
         self.assertIn("pg_catalog.pg_class",sql)
-        self.assertIn("has_table_privilege(current_user,c.oid,'SELECT')",sql)
+        self.assertIn("has_table_privilege(current_user,r.oid,'SELECT')",sql)
         self.assertNotIn("FROM sbi.invoice_financial_summary",sql)
         self.assertNotIn("FROM sbi.payment_financial_summary",sql)
         src=(ROOT/"staging/aws_login_v150/r31_admin_database_status_readonly.py").read_text()
@@ -181,6 +181,15 @@ class R31DbStatusTests(unittest.TestCase):
         self.assertIn("/control-tower/*",source)
         self.assertTrue(feature.PAGE_ROUTE.startswith("/control-tower/"))
         self.assertTrue(feature.STATUS_ROUTE.startswith("/control-tower/api/"))
+
+    def test_metadata_only_probe_refuses_legacy_report_reader_grants(self):
+        # This is a source-only assertion, not a real database test.
+        self.assertIn("WHERE c.relkind IN ('r','p','v','m','f')",
+                      feature.CATALOG_SQL)
+        self.assertIn("pg_catalog.pg_auth_members",feature.CATALOG_SQL)
+        self.assertIn("has_database_privilege(current_user,current_database(),'CREATE')",
+                      feature.CATALOG_SQL)
+        self.assertEqual(feature.READER,"sbi_r31_dbstatus_login")
 
     def test_default_off_app_registration(self):
         app=(ROOT/"staging/aws_login_v150/app.py").read_text()
