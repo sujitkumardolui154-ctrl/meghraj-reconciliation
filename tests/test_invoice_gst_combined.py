@@ -257,8 +257,13 @@ class IsolatedPostgresCombinedTests(unittest.TestCase):
 
     def test_03_gst_download_and_immutable_record(self):
         from openpyxl import load_workbook
-        result = self.client.get("/api/invoice-gst/gst.xlsx?month=2026-02")
+        # The source services are February, but the invoice was issued March 28.
+        prior = self.client.get("/api/invoice-gst/gst.xlsx?month=2026-02")
+        self.assertEqual(prior.status_code, 200)
+        self.assertEqual(load_workbook(BytesIO(prior.data)).active.max_row, 1)
+        result = self.client.get("/api/invoice-gst/gst.xlsx?month=2026-03")
         self.assertEqual(result.status_code, 200, result.get_json() if result.is_json else "")
+        self.assertEqual(result.headers["X-GST-Period-Basis"], "INVOICE_DATE_MONTH")
         wb = load_workbook(BytesIO(result.data), data_only=True)
         sheet = wb.active
         self.assertEqual(tuple(c.value for c in sheet[1]), HEADERS)
@@ -612,7 +617,7 @@ class IsolatedPostgresCombinedTests(unittest.TestCase):
     def test_05_fy_conflict_and_review(self):
         response = self.client.get("/api/invoice-gst/gst.xlsx?month=2026-02&fy=2026-2027")
         self.assertEqual(response.status_code, 422)
-        self.assertEqual(response.get_json()["error"], "FY_SERVICE_MONTH_CONFLICT")
+        self.assertEqual(response.get_json()["error"], "FY_INVOICE_MONTH_CONFLICT")
 
 
     def test_17_verified_branch_lookup_by_sol_and_name(self):
@@ -676,13 +681,21 @@ class IsolatedPostgresCombinedTests(unittest.TestCase):
         issued=self.client.post("/api/invoice-gst/finalize",json=data)
         self.assertEqual(issued.status_code,201,issued.get_json())
         self.assertEqual(issued.get_json()["shipment_count"],2)
-        for month in ("2026-09","2026-10"):
-            # Until accountants approve period allocation, neither month can
-            # silently omit or double-count this multi-month invoice.
+        from openpyxl import load_workbook
+        # September/October services are NOT separate invoice-month exports.
+        for month in ("2026-09", "2026-10"):
             gst=self.client.get("/api/invoice-gst/gst.xlsx?month="+month)
-            self.assertEqual(gst.status_code,409,gst.get_json())
-            self.assertEqual(gst.get_json()["error"],
-                "MULTI_MONTH_GST_REPORT_PERIOD_POLICY_PENDING")
+            self.assertEqual(gst.status_code,200,gst.get_json() if gst.is_json else "")
+            self.assertEqual(load_workbook(BytesIO(gst.data)).active.max_row, 1)
+        # One complete consolidated invoice in its actual November issue month.
+        gst=self.client.get("/api/invoice-gst/gst.xlsx?month=2026-11")
+        self.assertEqual(gst.status_code,200,gst.get_json() if gst.is_json else "")
+        self.assertEqual(gst.headers["X-GST-Period-Basis"], "INVOICE_DATE_MONTH")
+        sheet=load_workbook(BytesIO(gst.data), data_only=True).active
+        self.assertEqual(sheet.max_row, 2)
+        self.assertEqual(sheet["J2"].value, "MXP90070")
+        self.assertEqual(sheet["D2"].value, "Sept To Oct 2026")
+        self.assertEqual(sheet["K2"].value, 1075)
 
     def test_20_full_invoice_reload_is_immutable(self):
         r=self.client.get(
