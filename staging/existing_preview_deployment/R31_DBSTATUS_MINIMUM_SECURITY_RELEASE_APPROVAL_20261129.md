@@ -56,3 +56,20 @@ R31_EMPLOYEE_FINANCE_DATA_ACCESS=BLOCKED
 FINANCIAL_APPLY=LOCKED
 PRODUCTION_RELEASE=BLOCKED
 ```
+
+## Hardening extension — necessary metadata-only boundary
+
+The role verification also explicitly checks for any column-level SELECT/UPDATE grants, business-sequence USAGE/SELECT grants, and executable SECURITY DEFINER functions in non-system schemas. A status-only connection is refused if any of these are effective, or if the role inherits memberships. If existing PUBLIC/schema privileges make this fail, the DBA must review them; do not silently waive the check or change legacy financial grants.
+
+The permanent release-candidate Dockerfile was reduced to omit old `r31_db_r31_owner_source_adapter.py` (including its QA write method), `r31_db_r31_owner_report_adapter.py`, and its QA-only SQL report contract. The app now refuses to boot with the new admin-status feature enabled alongside any broad R31 staging/QA or unconfigured SQLite source flag.
+
+These are security-sensitive source changes after the earlier 11/11 offline operator PASS. The earlier PASS is retained, but acceptance of the **revised** source requires only the focused revised security test file. No real Firebase/PG credentials are required to run offline tests.
+
+## Next one-time read-only role discovery
+
+Use `r31_dbstatus_metadata_only_role_preflight.sql` under an already approved host `postgres` local-socket session, inside `BEGIN TRANSACTION READ ONLY`. This query reports only fixed booleans/counts about `sbi_r31_dbstatus_login` and cannot create/alter roles or view financial data. If it returns `role_exists=false`, retain `R31_DBSTATUS_ROLE_PROVISIONING=PENDING_DBA_APPROVAL`. Do not fabricate an existing role or assign the overbroad `sbi_pr129_report_login` to the application.
+
+`R31_DBSTATUS_ROLE_SECURITY_SCOPE=NO_BUSINESS_TABLE_COLUMN_SEQUENCE_OR_DEFINER_ACCESS`
+`R31_DBSTATUS_METADATA_ONLY_ROLE=NOT_YET_VERIFIED`
+`R31_DBSTATUS_STAGING_AND_UNCONFIGURED_SQLITE_FLAGS=BLOCKED_AT_APP_STARTUP`
+`R31_DBSTATUS_DEPLOYMENT=NOT_PERFORMED`
