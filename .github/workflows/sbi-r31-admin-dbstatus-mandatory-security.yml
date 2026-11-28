@@ -1,0 +1,36 @@
+name: R31 Admin Status Mandatory Security Regression Only
+on:
+  push:
+    branches:
+      - feature/sbi-r31-mandatory-dbstatus-security-approval-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  metadata-only-admin-status-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install only offline dependency
+        run: python3 -m pip install 'Flask>=3.1,<4'
+      - name: Test admin-only metadata privilege restrictions and disabled runtime flags
+        run: |
+          python3 -B -m unittest discover \
+            -s staging/aws_login_v150 \
+            -p 'test_r31_admin_database_status_readonly.py' -v
+      - name: Preserve release gates
+        if: always()
+        run: |
+          echo "R31_DBSTATUS_DEDICATED_ROLE=NOT_PROVISIONED_BY_TEST"
+          echo "R31_DBSTATUS_DB_SOCKET=NOT_MOUNTED_BY_TEST"
+          echo "R31_DBSTATUS_NO_DEPLOYMENT=TRUE"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
