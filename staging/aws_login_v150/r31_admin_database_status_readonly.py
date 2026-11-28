@@ -106,6 +106,10 @@ def _probe_pg_catalog():
     from psycopg.conninfo import conninfo_to_dict
     conninfo=_secret_conninfo()
     config=conninfo_to_dict(conninfo)
+    # Do not allow libpq service files, TCP fallback targets or
+    # client-defined options through an otherwise approved secret.
+    if set(config)-{"dbname","user","host","port","password"}:
+        raise ValueError("DB_STATUS_EXTRA_CONNECTION_OPTIONS_REFUSED")
     if (config.get("dbname")!=DATABASE
         or config.get("user")!=READER
         or config.get("host")!=SOCKET
