@@ -62,6 +62,19 @@ app.register_blueprint(payment_received_reports)
 from reconciliation_readiness import reconciliation_readiness
 app.register_blueprint(reconciliation_readiness)
 
+# R31 in-place, same-host single-route QA CANDIDATE (disabled by default).
+# Register exactly one GET-readonly RLS verification endpoint, independently
+# of the older, broad R31 private-staging flag that also registers QA sync.
+# This branch is NOT authorized for deployment without security review.
+if os.environ.get("SBI_R31_INPLACE_RLS_ENABLED") == "inplace-single-route-tenant-qa-v1":
+    if (os.environ.get("SBI_R31_PRIVATE_STAGING_ENABLED") is not None
+            or os.environ.get("SBI_R31_11_3_RUNTIME_ENABLED") is not None
+            or os.environ.get("SBI_R31_11_4_RUNTIME_ENABLED")
+                != "private-firebase-rls-auth-acceptance-v1"):
+        raise RuntimeError("R31_INPLACE_SINGLE_ROUTE_FAIL_CLOSED")
+    from r31_inplace_single_route_qa import inplace_rls
+    app.register_blueprint(inplace_rls)
+
 # R31.6: Firebase-authenticated source-only PostgreSQL QA routes.
 # Feature flag exists only in the privately staged QA Docker container.
 # No Caddy route, no financial engine, no public release by default.
