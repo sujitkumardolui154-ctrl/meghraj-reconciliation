@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from flask import Blueprint, g, jsonify, request
+from dashboard_sessions import MASTER_UID
 
 from r31_11_4_runtime_rls_adapter import (
     ENABLE_FLAG as ADAPTER_ENABLE_FLAG,
@@ -47,6 +48,7 @@ def approved_qa_user(user):
         and getattr(user,"email_verified",False) is True
         and type(getattr(user,"uid",None)) is str
         and bool(user.uid)
+        and user.uid != MASTER_UID
     )
 
 def sanitized_fixture_proof(rows):
