@@ -115,6 +115,8 @@ def source(sha):
 def confirm():
     if not(sys.stdin.isatty() and sys.stdout.isatty()):
         raise Blocked("INTERACTIVE_APPROVAL_REQUIRED")
+    print("QA-A must be the preapproved employee mapped to role r3113_login_a.")
+    print("QA-B must be the preapproved employee mapped to role r3113_login_b.")
     print("Requires an approved, deployed QA-only route and TWO temporary")
     print("non-customer QA-A / QA-B fixtures in the isolated R31 QA database.")
     print("No financial DB writes, role grants, deployment, fixture loading or cleanup.")
@@ -227,8 +229,8 @@ def run(sha):
         raise Blocked("ANONYMOUS_QA_ROUTE_NOT_DENIED")
     print("R31_E2E_ANONYMOUS_QA_GET=DENIED_401",flush=True)
     key=firebase_key()
-    a,a_uid,a_email=authenticate(1,key)
-    b,b_uid,b_email=authenticate(2,key)
+    a,a_uid,a_email=authenticate("QA-A",key)
+    b,b_uid,b_email=authenticate("QA-B",key)
     if a_uid==b_uid or a_email==b_email:
         raise Blocked("TWO_DISTINCT_USERS_NOT_CONFIRMED")
     print("R31_E2E_TWO_NONADMIN_SESSIONS=PASS_IN_THIS_RUN",flush=True)
@@ -238,8 +240,8 @@ def run(sha):
         raise Blocked("REAL_HTTPS_RLS_ROUTE_NOT_READY")
     marker_a=validate_marker(response_json(raw_a))
     marker_b=validate_marker(response_json(raw_b))
-    if {marker_a,marker_b}!=MARKERS or marker_a==marker_b:
-        raise Blocked("TWO_WAY_TENANT_RLS_NOT_CONFIRMED")
+    if marker_a!="QA-A" or marker_b!="QA-B":
+        raise Blocked("TWO_WAY_TENANT_RLS_OR_APPROVED_OWNER_MAPPING_NOT_CONFIRMED")
     print("R31_E2E_A_SEES_ONE_SYNTHETIC_MARKER=PASS",flush=True)
     print("R31_E2E_B_SEES_OTHER_SYNTHETIC_MARKER=PASS",flush=True)
     print("R31_E2E_CROSS_TENANT_MARKERS=ABSENT_BOTH_DIRECTIONS",flush=True)
