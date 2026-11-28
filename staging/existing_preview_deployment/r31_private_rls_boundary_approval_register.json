@@ -1,0 +1,52 @@
+{
+  "schema": "SBI-R31-PRIVATE-RLS-TRUST-BOUNDARY-APPROVAL-V1",
+  "as_of_date": "2026-11-29",
+  "existing_login_url": "https://sbi-preview.13-232-241-221.sslip.io/login",
+  "platform_change_authorized": false,
+  "domain_purchase_authorized": false,
+  "existing_login_image_id": "sha256:f1b4c1376a4665de8eea49bb8c18283d743622549a3d4206ca445df32bb262f5",
+  "caddy_config_sha256": "61d14b20bd57ce7ba4e6150324bddacefa186e5196b40c19fd57827907b0877b",
+  "architecture": {
+    "options": [
+      "A_DIRECT_PUBLIC_LOGIN_TO_PG",
+      "B_PRIVATE_SAME_HOST_RLS_BROKER"
+    ],
+    "recommended": "B_PRIVATE_SAME_HOST_RLS_BROKER",
+    "approved": null,
+    "decision_status": "PENDING_INDEPENDENT_REVIEW",
+    "direct_login_to_qa_pg": false,
+    "no_public_broker_listener": true,
+    "no_qa_pg_credentials_in_login": true,
+    "broker_source_implemented": false
+  },
+  "gates": {
+    "AP-01_ARCHITECTURE_CHOICE": "PENDING",
+    "AP-02_EXISTING_HOST_NETWORK_INGRESS": "PENDING",
+    "AP-03_BROKER_SERVICE_AUTH_AND_FIREBASE": "PENDING",
+    "AP-04_QA_DB_NETWORK_AND_SECRET_OWNERSHIP": "PENDING",
+    "AP-05_BROKER_SOURCE_PEER_REVIEW": "NOT_DEVELOPED",
+    "AP-06_SYNTHETIC_FIXTURE_LIFECYCLE": "PENDING",
+    "AP-07_ROLLBACK_AND_CHANGE_CONTROL": "PENDING",
+    "AP-08_INPLACE_DEPLOYMENT_AUTHORIZATION": "NOT_AUTHORIZED",
+    "AP-09_REAL_HTTPS_TWO_TENANT_ACCEPTANCE": "NOT_TESTED",
+    "AP-10_MTLS_OR_EQUIVALENT_SECURITY_REVIEW": "PENDING"
+  },
+  "existing_evidence": {
+    "firebase_two_real_https_users": "OPERATOR_REPORTED_PASS",
+    "qa_pg_rls_catalog": "OPERATOR_REPORTED_PASS",
+    "firebase_to_pg_mapping": "OPERATOR_ATTESTED_PASS",
+    "single_route_fake_auth_db_tests": "11_OF_11_OPERATOR_REPORTED_PASS",
+    "runtime_metadata": "OPERATOR_REPORTED_PASS"
+  },
+  "runtime_state": {
+    "new_single_route_deployed": false,
+    "existing_login_connected_to_qa_db": false,
+    "broker_deployed": false,
+    "qa_db_port_published": false,
+    "real_https_tenant_rls_tested": false,
+    "synthetic_fixtures_authorized": false
+  },
+  "financial_apply": "LOCKED",
+  "production_release": "BLOCKED",
+  "approvals_are_not_inferred_from_source_or_ci": true
+}
