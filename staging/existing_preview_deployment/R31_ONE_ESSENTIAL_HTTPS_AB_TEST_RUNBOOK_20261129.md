@@ -48,7 +48,7 @@ Script: `staging/existing_preview_deployment/r31_two_owner_real_https_acceptance
 The script is source-pinned to an exact clean Git revision and existing sslip.io URL; requires an interactive local approval phrase confirming the two independent prerequisites above; signs in the same two QA accounts **only to obtain independent fresh HTTPS sessions**; checks:
 1. Anonymous QA endpoint returns HTTP 401.
 2. Two different non-admin Firebase sessions are verified via existing `/auth/me`.
-3. Each GET receives exactly one distinct `QA-A` or `QA-B` synthetic marker, never both or zero. This verifies that each account sees only its own marker **for this endpoint**.
+3. The locally confirmed **employee mapped to `r3113_login_a`** must see **exactly `QA-A`**; the locally confirmed **employee mapped to `r3113_login_b`** must see **exactly `QA-B`**. Neither may receive the other's marker or an empty result. The operator must identify the two role mappings from the existing protected approval record **before** running the test; the script cannot discover the correct order from the public endpoint.
 4. Query/header owner/role spoofing returns HTTP 400.
 5. Unsupported HEAD/OPTIONS/POST/PUT/PATCH/DELETE return HTTP 405.
 6. All financial execution fields in every success response are false.
@@ -67,7 +67,7 @@ python3 -B -u staging/existing_preview_deployment/r31_two_owner_real_https_accep
   --source-sha <EXACT_REVIEWED_40_CHAR_COMMIT>
 ```
 
-No env password, browser cookie, Firebase token or account email is included in command arguments. The CLI asks for two approved QA employee email/password pairs only on the operator's terminal.
+No env password, browser cookie, Firebase token or account email is included in command arguments. The CLI asks for two approved QA-A and QA-B employee email/password pairs in their preapproved PostgreSQL role order only on the operator's terminal.
 
 ### Required post-test completion
 
