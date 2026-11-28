@@ -42,10 +42,10 @@ SELECT pg_catalog.json_build_object(
  'member_of_other_roles',(SELECT count(*) FROM pg_catalog.pg_auth_members m
    JOIN role r ON r.oid=m.member),
  'business_readable_relations',(SELECT count(*) FROM data_relations d,role r
-   WHERE pg_catalog.has_table_privilege(r.oid,d.oid,'SELECT')),
+   WHERE pg_catalog.has_any_column_privilege(r.oid,d.oid,'SELECT')),
  'business_writable_relations',(SELECT count(*) FROM data_relations d,role r
    WHERE pg_catalog.has_table_privilege(r.oid,d.oid,'INSERT')
-      OR pg_catalog.has_table_privilege(r.oid,d.oid,'UPDATE')
+      OR pg_catalog.has_any_column_privilege(r.oid,d.oid,'UPDATE')
       OR pg_catalog.has_table_privilege(r.oid,d.oid,'DELETE')
       OR pg_catalog.has_table_privilege(r.oid,d.oid,'TRUNCATE')),
  'schema_create_privileges',(SELECT count(*) FROM non_system_schemas n,role r
@@ -53,6 +53,25 @@ SELECT pg_catalog.json_build_object(
  'database_create_privilege',COALESCE((
    SELECT pg_catalog.has_database_privilege(r.oid,current_database(),'CREATE')
    FROM role r),false),
+ 'business_sequence_access',(SELECT count(*) FROM pg_catalog.pg_class c
+   JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+   CROSS JOIN role r
+   WHERE c.relkind='S'
+     AND n.nspname NOT IN ('pg_catalog','information_schema')
+     AND n.nspname NOT LIKE 'pg_temp_%'
+     AND n.nspname NOT LIKE 'pg_toast%'
+     AND (pg_catalog.has_sequence_privilege(r.oid,c.oid,'USAGE')
+      OR pg_catalog.has_sequence_privilege(r.oid,c.oid,'SELECT'))),
+ 'executable_security_definer_functions',(SELECT count(*)
+   FROM pg_catalog.pg_proc p
+   JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+   CROSS JOIN role r
+   WHERE p.prosecdef
+     AND n.nspname NOT IN ('pg_catalog','information_schema')
+     AND n.nspname NOT LIKE 'pg_temp_%'
+     AND n.nspname NOT LIKE 'pg_toast%'
+     AND pg_catalog.has_function_privilege(r.oid,p.oid,'EXECUTE')
+     AND pg_catalog.has_schema_privilege(r.oid,n.oid,'USAGE')),
  'application_socket_or_secret_configured',false,
  'deployment_authorized',false,
  'financial_apply_locked',true,
