@@ -5,6 +5,7 @@ The runtime route still depends on the real installed Firebase middleware.
 """
 from __future__ import annotations
 
+import ast
 from contextlib import closing
 import os
 from pathlib import Path
@@ -183,9 +184,18 @@ class PermanentOwnerSourceTests(unittest.TestCase):
         src=(ROOT/"staging/aws_login_v150/r31_permanent_owner_evidence_readonly.py").read_text("utf-8")
         ledger=(ROOT/"staging/aws_login_v150/payment_received_ledger.py").read_text("utf-8")
         uploader=(ROOT/"staging/aws_login_v150/payment_evidence_upload.py").read_text("utf-8")
-        self.assertNotIn("from payment_evidence_upload import",src)
-        self.assertNotIn("from payment_received_ledger import",src)
-        self.assertNotIn("import openpyxl",src)
+        # Inspect actual Python import statements, not comments: the source
+        # documents openpyxl but does not import that runtime dependency.
+        imported=set()
+        for node in ast.walk(ast.parse(src)):
+            if isinstance(node,ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node,ast.ImportFrom) and node.module:
+                imported.add(node.module.split(".")[0])
+        self.assertFalse(
+            imported & {"payment_evidence_upload","payment_received_ledger","openpyxl"},
+            "Stage 1 read-only import must not require Excel dependencies"
+        )
         self.assertEqual(api.TABLE,"payment_received_evidence_v1")
         self.assertIn('TABLE="payment_received_evidence_v1"',ledger)
         self.assertIn('info.st_uid != os.geteuid()',uploader)
