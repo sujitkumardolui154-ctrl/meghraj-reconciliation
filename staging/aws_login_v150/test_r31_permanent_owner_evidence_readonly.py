@@ -179,6 +179,22 @@ class PermanentOwnerSourceTests(unittest.TestCase):
                 "SELECT name FROM sqlite_master WHERE name=?",
                 (api.TABLE,)).fetchone())
 
+    def test_readonly_reader_has_no_excel_runtime_dependency(self):
+        src=(ROOT/"staging/aws_login_v150/r31_permanent_owner_evidence_readonly.py").read_text("utf-8")
+        ledger=(ROOT/"staging/aws_login_v150/payment_received_ledger.py").read_text("utf-8")
+        uploader=(ROOT/"staging/aws_login_v150/payment_evidence_upload.py").read_text("utf-8")
+        self.assertNotIn("from payment_evidence_upload import",src)
+        self.assertNotIn("from payment_received_ledger import",src)
+        self.assertNotIn("import openpyxl",src)
+        self.assertEqual(api.TABLE,"payment_received_evidence_v1")
+        self.assertIn('TABLE="payment_received_evidence_v1"',ledger)
+        self.assertIn('info.st_uid != os.geteuid()',uploader)
+        self.assertIn('stat.S_IMODE(info.st_mode) != 0o700',uploader)
+
+    def test_unsafe_directory_permissions_are_refused(self):
+        self.base.chmod(0o755)
+        self.assertEqual(self.call().status_code,503)
+
     def test_stable_default_disabled_source_registration(self):
         src=(ROOT/"staging/aws_login_v150/app.py").read_text("utf-8")
         self.assertIn('os.environ.get("SBI_R31_PAYMENT_SOURCE_READONLY_ENABLED")',src)
