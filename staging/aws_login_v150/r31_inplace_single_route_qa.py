@@ -15,6 +15,7 @@ from r31_11_4_runtime_rls_adapter import (
     ENABLE_FLAG as ADAPTER_ENABLE_FLAG,
     RuntimeRLSBlocked,
     read_tenant_source_only,
+    _binding_for_uid,
 )
 
 ROUTE="/api/r31-private-qa/tenant-rls-source-r3114"
@@ -27,6 +28,10 @@ OTHER_STAGE_FLAGS=(
 ALLOWED_FIXTURES={
     "QA-A":100,
     "QA-B":200,
+}
+EXPECTED_MARKER_BY_ROLE={
+    "r3113_login_a":"QA-A",
+    "r3113_login_b":"QA-B",
 }
 
 inplace_rls=Blueprint("r31_inplace_single_rls_qa",__name__)
@@ -51,7 +56,7 @@ def approved_qa_user(user):
         and user.uid != MASTER_UID
     )
 
-def sanitized_fixture_proof(rows):
+def sanitized_fixture_proof(rows, expected_role):
     """Return harmless QA markers only; refuse all ordinary/customer rows.
 
     Empty QA database cannot establish tenant isolation. For positive HTTPS
@@ -68,7 +73,9 @@ def sanitized_fixture_proof(rows):
     }:
         raise RuntimeRLSBlocked("QA_FIXTURE_SHAPE_INVALID")
     marker=r["raw_sol"]
-    if (type(marker) is not str or marker not in ALLOWED_FIXTURES
+    required_marker=EXPECTED_MARKER_BY_ROLE.get(expected_role)
+    if (required_marker is None or marker != required_marker
+        or type(marker) is not str or marker not in ALLOWED_FIXTURES
         or type(r["credit_paise"]) is not int
         or r["credit_paise"]!=ALLOWED_FIXTURES[marker]
         or r["source_status"]!="QA_SYNTHETIC"
@@ -90,7 +97,8 @@ def qa_only_tenant_source():
         return jsonify(error="QA route unavailable",financial_execution_enabled=False),503
     # Any attempt to supply client-side owner or role is rejected rather
     # than silently determining the tenant from attacker-controlled fields.
-    if (request.args or any(h in request.headers for h in (
+    if (request.args or request.content_length not in (None,0)
+        or any(h in request.headers for h in (
         "X-Owner-Uid","X-Pg-Role","X-DIL-Owner","X-Tenant-Uid"
     ))):
         return jsonify(error="QA request parameters not accepted",
@@ -102,8 +110,12 @@ def qa_only_tenant_source():
     try:
         # Always uses verified Firebase UID -> strictly mapped PostgreSQL
         # session_user -> forced RLS. No superuser or shared-report fallback.
+        role,_secret_path=_binding_for_uid(user.uid)
+        if role not in EXPECTED_MARKER_BY_ROLE:
+            return jsonify(error="QA account is not approved for this endpoint",
+                           financial_execution_enabled=False),403
         rows=read_tenant_source_only(user,limit=3)
-        proof=sanitized_fixture_proof(rows)
+        proof=sanitized_fixture_proof(rows,role)
     except RuntimeRLSBlocked:
         return jsonify(error="Restricted QA source unavailable",
                        financial_execution_enabled=False),503
