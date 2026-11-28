@@ -1,0 +1,96 @@
+{
+  "schema": "SBI-R31-STAGES1-4-REUSE-V1",
+  "deployment_goal": "PERMANENT_INPLACE_LIGHTSAIL_EXISTING_URL_READONLY_FIRST",
+  "baseline": {
+    "url": "https://sbi-preview.13-232-241-221.sslip.io/login",
+    "financial_apply": "LOCKED",
+    "production_release": "BLOCKED",
+    "live_two_owner_central_pg": "NOT_TESTED",
+    "permanent_live_readonly_adapter": "NOT_DEPLOYED"
+  },
+  "existing_evidence": [
+    {
+      "id": "stage1_source_reader_offline",
+      "scope": "existing_SQLite_owner_evidence_reader_offline_not_central_postgres",
+      "github_run": 46182879442,
+      "commit": "a8b7be83dac179c211905925623d81c8483aa274",
+      "result": "PASS_SOURCE_ONLY"
+    },
+    {
+      "id": "stage2_mock_runtime_preflight",
+      "scope": "AWS_operator_reported_8_mock_tests_existing_image_no_storage",
+      "result": "PASS_8_OF_8_OPERATOR_REPORTED_BLOCKED_STORAGE",
+      "commit": "383b3fe37b65b301ffce2af62fe7a9ade31c44f8"
+    },
+    {
+      "id": "central_pg_source_discovery",
+      "scope": "fake_Docker_metadata_only_no_real_PG_query",
+      "github_run": 46183823712,
+      "commit": "12dfd5884945113753d3d3edc36cb3675895b25c",
+      "result": "PASS_OFFLINE"
+    },
+    {
+      "id": "central_pg_host_catalog",
+      "scope": "operator_reported_PG16_main_summary_objects_reader_grants_no_per_employee_RLS",
+      "result": "PASS_CATALOG_OPERATOR_REPORTED_NO_TENANT_ACCEPTANCE"
+    },
+    {
+      "id": "firebase_two_nonadmin_https",
+      "scope": "operator_reported_two_test_staff_logged_in_existing_url_only",
+      "result": "PASS_OPERATOR_REPORTED_NOT_DATABASE_E2E"
+    },
+    {
+      "id": "isolated_postgres_rls",
+      "scope": "operator_reported_QA_database_catalog_not_central_main",
+      "result": "PASS_OPERATOR_REPORTED_RLS_CATALOG_ONLY"
+    },
+    {
+      "id": "single_route_qa_mock",
+      "scope": "11_mock_Firebase_and_fake_PG_cases_not_live_deployment",
+      "result": "PASS_OFFLINE_ONLY",
+      "github_run": 46177754086
+    },
+    {
+      "id": "lightsail_caddy_login_baseline",
+      "scope": "operator_reported_existing_image_Caddy_rollback_image_exists_not_rollback_exercise",
+      "result": "PASS_OPERATOR_REPORTED_BASELINE_ONLY"
+    }
+  ],
+  "critical_unmet_evidence": [
+    {
+      "id": "stage1_central_summary_columns",
+      "status": "NOT_YET_AWS_EXECUTED",
+      "requires": "existing_strict_pg_catalog_metadata_only_sql"
+    },
+    {
+      "id": "stage2_source_and_owner_contract",
+      "status": "NOT_APPROVED",
+      "requires": "real_employee_to_source_mapping_DB_scope_and_readonly_role_review"
+    },
+    {
+      "id": "stage3_real_central_pg_adapter",
+      "status": "NOT_IMPLEMENTED",
+      "requires": "exact_permanent_application_code_contract_scoped_to_approved_source"
+    },
+    {
+      "id": "stage4_runtime_boundary_rollback",
+      "status": "NOT_APPROVED",
+      "requires": "independent_change_security_DB_credentials_Caddy_access_and_rollback_signoff"
+    },
+    {
+      "id": "live_two_employee_A_B",
+      "status": "NOT_TESTED",
+      "requires": "after_authorized_permanent_integration_direct_positive_and_cross_tenant_denials"
+    }
+  ],
+  "restrictions": {
+    "no_historical_qa_suite_replay": true,
+    "no_writes": true,
+    "no_new_roles": true,
+    "no_caddy_changes": true,
+    "no_internet_access_changes": true,
+    "no_credential_print": true,
+    "no_live_deploy": true,
+    "no_inferred_security_approval": true
+  }
+}
