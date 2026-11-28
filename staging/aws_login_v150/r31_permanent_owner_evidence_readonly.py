@@ -136,13 +136,19 @@ def owner_source_rows():
             "X-Owner-Uid","X-DIL-Owner","X-Pg-Role","X-Tenant-Uid"
         ))):
         return jsonify(error="Unexpected query fields",financial_writes=False),400
+    if any(len(request.args.getlist(key))!=1 for key in request.args):
+        return jsonify(error="Duplicate query fields refused",
+                       financial_writes=False),400
     try:
         owner=_owner_from_auth()
+    except ValueError:
+        return jsonify(error="Approved employee required",
+                       financial_writes=False),403
+    try:
         after=_integer(request.args.get("after","0"),low=0,high=9999999999)
         limit=_integer(request.args.get("limit","50"),low=1,high=LIMIT_MAX)
     except ValueError:
-        return jsonify(error="Approved employee or pagination required",
-                       financial_writes=False),403 if getattr(g,"dil_user",None) is None else 400
+        return jsonify(error="Invalid pagination",financial_writes=False),400
     try:
         rows,next_cursor=read_owner_evidence(
             owner_uid=owner,after=after,limit=limit)
