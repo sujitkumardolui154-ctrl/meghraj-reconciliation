@@ -7,6 +7,8 @@ SELECTs invoice/payment rows and cannot apply reconciliation.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import os
 from pathlib import Path
 import stat
@@ -282,9 +284,16 @@ def status_page():
     if refused is not None:
         return refused
     response=Response(PAGE,mimetype="text/html; charset=utf-8")
+    # Hash-pin the two immutable inline blocks; never allow arbitrary inline
+    # scripts on an administrator page. No dynamic data is embedded in HTML.
+    script=PAGE.split("<script>",1)[1].split("</script>",1)[0]
+    style=PAGE.split("<style>",1)[1].split("</style>",1)[0]
+    def csp_sha(value):
+        digest=hashlib.sha256(value.encode("utf-8")).digest()
+        return "'sha256-"+base64.b64encode(digest).decode("ascii")+"'"
     response.headers["Content-Security-Policy"]=(
-        "default-src 'none'; script-src 'unsafe-inline'; "
-        "style-src 'unsafe-inline'; connect-src 'self'; "
+        "default-src 'none'; script-src "+csp_sha(script)+"; "
+        "style-src "+csp_sha(style)+"; connect-src 'self'; "
         "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     )
     return response
