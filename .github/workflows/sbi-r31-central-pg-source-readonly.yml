@@ -1,0 +1,31 @@
+name: R31 Permanent Central PostgreSQL Source Discovery (offline only)
+on:
+  push:
+    branches:
+      - feature/sbi-r31-stage2-central-pg-source-discovery-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-discovery-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test fake Docker metadata only
+        run: |
+          python3 -B -m unittest discover \
+            -s staging/existing_preview_deployment \
+            -p 'test_r31_central_pg_source_inventory_readonly.py' -v
+      - name: Preserve finance and deployment locks
+        if: always()
+        run: |
+          echo "R31_CENTRAL_PG_REAL_CATALOG=NOT_EXECUTED_IN_CI"
+          echo "R31_CENTRAL_PG_PRIVATE_NETWORK=NOT_CHANGED"
+          echo "R31_PERMANENT_APPLICATION_DEPLOYMENT=NOT_EXECUTED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
