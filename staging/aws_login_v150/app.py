@@ -62,6 +62,14 @@ app.register_blueprint(payment_received_reports)
 from reconciliation_readiness import reconciliation_readiness
 app.register_blueprint(reconciliation_readiness)
 
+# R31 administrator-only visual *live catalog status* (OFF by default).
+# Do not imply a central PostgreSQL connection is active just because an
+# earlier host-only catalog check passed. The actual restricted backend
+# connection needs independent socket/secret and release approval first.
+if os.environ.get("SBI_R31_DB_STATUS_ENABLED") == "admin-readonly-metadata-v1":
+    from r31_admin_database_status_readonly import db_status_readonly
+    app.register_blueprint(db_status_readonly)
+
 # R31 Stage 1: permanent employee-owner source evidence API (OFF by default).
 # Reuses the EXISTING immutable private payment-evidence ledger, not the QA
 # Postgres adapter. SQLite opens strictly mode=ro with no schema creation.
