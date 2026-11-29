@@ -350,7 +350,10 @@ tabs.forEach((t,i)=>{t.addEventListener("click",()=>activate(i));t.addEventListe
   <p>Export finalized invoices by <strong>invoice issue month</strong> (Invoice Date).
   The approved 16-column Month and FY fields follow Invoice Date, not the service
   period. Invoice No, Taxable Amount, CGST, SGST and Total Bill Amount come from
-  recorded invoices; other fields use verified master snapshots. No payment allocation.</p>
+  recorded invoices; other fields use verified master snapshots. Already-issued
+  records with unresolved invoice-generation location conflicts remain visible
+  as <strong>Invalid Error</strong> in Error / Verification Flags and require
+  correction before GST filing. No payment allocation.</p>
   <label for="ig-gst-month">Invoice issue month (Invoice Date)</label>
   <input id="ig-gst-month" type="month" required>
   <button id="ig-gst-download" type="button">Generate GST Report (.xlsx)</button>

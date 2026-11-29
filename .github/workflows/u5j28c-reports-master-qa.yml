@@ -8,6 +8,11 @@ on:
       - "staging/invoice-gst/u5j28c_master_source_readonly.py"
       - "staging/invoice-gst/u5j28c_b5_private_review_roster.py"
       - "tests/test_u5j28c_b5_private_review_roster.py"
+      - "tests/test_u5j28c_transaction_driven_master.py"
+      - "tests/test_sbi_gst_issue_month_policy.py"
+      - "dashboard_source/invoice_gst_core.py"
+      - "dashboard_source/invoice_gst_feature.py"
+      - "dashboard_source/invoice_gst_ui.js"
       - "dashboard_source/index.html"
       - "tests/test_u5j28c_reports_routes.py"
       - ".github/workflows/u5j28c-reports-master-qa.yml"
@@ -24,6 +29,11 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_u5j28c_reports_routes.py' -v
       - name: First 42-row source review roster checks
         run: python3 -m unittest discover -s tests -p 'test_u5j28c_b5_private_review_roster.py' -v
+      - name: Transaction-based master and GST invalid-row contract
+        run: |
+          python3 -m unittest discover -s tests -p 'test_u5j28c_transaction_driven_master.py' -v
+          python3 -m unittest discover -s tests -p 'test_sbi_gst_issue_month_policy.py' -v
+          node --check dashboard_source/invoice_gst_ui.js
       - name: Source-only syntax checks
         run: |
           python3 -m py_compile staging/aws_login_v150/private_reports_qa.py staging/invoice-gst/master_workbook_gate.py staging/invoice-gst/u5j28c_master_source_readonly.py staging/invoice-gst/u5j28c_b5_private_review_roster.py

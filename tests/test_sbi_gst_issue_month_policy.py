@@ -54,15 +54,44 @@ class InvoiceIssueMonthContract(unittest.TestCase):
             invoice_date="2026-11-02", service_month="Sept To Oct 2026"))
         self.assertEqual(values[3], "November 2026")
 
-    def test_unverified_and_draft_documents_remain_excluded(self):
+    def test_draft_excluded_but_issued_conflict_not_hidden(self):
         draft = record()
         draft["status"] = "PREVIEW"
         with self.assertRaisesRegex(InvoiceError, "DRAFT_NOT_EXPORTABLE"):
             gst_row(draft)
         flagged = record()
-        flagged["verification_flags"] = "REVIEW_REQUIRED"
-        with self.assertRaisesRegex(InvoiceError, "UNVERIFIED_INVOICE_NOT_EXPORTABLE"):
-            gst_row(flagged)
+        flagged["verification_flags"] = "INVOICE_GENERATION_LOCATION_CONFLICT"
+        values = gst_row(flagged)
+        self.assertEqual(values[14], "Invalid Error")
+        self.assertEqual(values[3], "October 2026")
+        self.assertEqual(len(values), 16)
+
+    def test_existing_invoice_without_location_reported_invalid(self):
+        flagged = record()
+        flagged["invoice_generate_location"] = ""
+        row = gst_row(flagged)
+        self.assertEqual(row[2], "")
+        self.assertEqual(row[14], "Invalid Error")
+        self.assertEqual(gst_row(record())[14], "")
+
+    def test_transaction_source_conflict_blocks_new_invoice(self):
+        from invoice_gst_core import build_invoice
+        branch = {
+            "verified": True, "branch_key": "synthetic-001",
+            "client_name": "SBI FUND MANAGEMENT LTD - Synthetic",
+            "invoice_branch": "Kolkata",
+            "invoice_generate_location": "Kolkata",
+            "original_branch_name": "SBI FUND SYNTHETIC",
+            "sol_id": "99922", "gstin": "19AAACS7339D1ZB",
+            "client_class": "SBI_FUND", "recipient_title": "Manager",
+            "customer_address": "Synthetic test only", "state_code": "19",
+        }
+        for observed, error in (
+            ("Another location", "INVALID_ERROR_INVOICE_GENERATION_LOCATION_CONFLICT"),
+            ("", "INVALID_ERROR_INVOICE_GENERATION_LOCATION_UNMAPPED"),
+        ):
+            with self.assertRaisesRegex(InvoiceError, error):
+                build_invoice({"invoice_generate_location": observed}, branch)
 
     def test_backend_uses_issue_date_range_not_service_month(self):
         source = (ROOT / "dashboard_source/invoice_gst_feature.py").read_text()

@@ -587,9 +587,14 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const invalidRows = Number(response.headers.get("X-GST-Invalid-Error-Rows") || "0");
       gstNotice.textContent = "GST report downloaded. Rows: " +
         (response.headers.get("X-Report-Rows") || "unknown") +
-        ". Approved 16-column header; no reconciliation writes.";
+        ". Approved 16-column header; no reconciliation writes." +
+        (invalidRows > 0
+          ? " WARNING: " + invalidRows +
+            " Invalid Error row(s). Correct and verify before GST filing."
+          : "");
     } catch (error) {
       gstNotice.textContent = error.message;
     } finally {

@@ -2,7 +2,9 @@
 
 The pinned SBI source is a WORKING REVIEW workbook. Only rows with source
 Review Flag exactly 'OK', no recorded issue, and review status pending are
-eligible for the first human review batch. No financial or database writes.
+eligible for an OPTIONAL sample human review batch. The new priority is
+branches with actual invoices/transactions, not all reference rows.
+No financial or database writes.
 """
 from __future__ import annotations
 import argparse
@@ -44,8 +46,11 @@ def selected_review_rows(audit):
         raise ValueError("MASTER_SOURCE_APPROVAL_NOT_PROVEN")
     if audit.get("review_flag_counts") != REQUIRED_FLAGS:
         raise ValueError("REVIEW_FLAG_DISTRIBUTION_CHANGED")
-    if audit.get("issue_count") != 925:
-        raise ValueError("SOURCE_ISSUE_COUNTS_CHANGED")
+    # The 917 reference-only missing locations are no longer blocking issues.
+    if audit.get("issue_count") != 8:
+        raise ValueError("SOURCE_ALIAS_ISSUE_COUNTS_CHANGED")
+    if audit.get("optional_notice_counts", {}).get("LOCATION_UNMAPPED_REFERENCE_ONLY") != 917:
+        raise ValueError("REFERENCE_LOCATION_NOTICE_COUNT_CHANGED")
     impacted = {x["row"] for x in audit["issues"]}
     eligible = [
         x for x in audit["candidates"]

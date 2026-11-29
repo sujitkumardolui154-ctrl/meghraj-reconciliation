@@ -25,7 +25,8 @@ def audit():
     return {
         "source_sha256":module.PIN, "canonical_count":1484,
         "source_status":"WORKING_REVIEW_NOT_APPROVED_FOR_AUTOMATIC_IMPORT",
-        "review_flag_counts":module.REQUIRED_FLAGS.copy(), "issue_count":925,
+        "review_flag_counts":module.REQUIRED_FLAGS.copy(), "issue_count":8,
+        "optional_notice_counts": {"LOCATION_UNMAPPED_REFERENCE_ONLY": 917},
         "issues":[{"row":i+2,"code":"ALIAS_POINTS_TO_MULTIPLE_SOL"} for i in range(4)],
         "candidates": rows,
     }

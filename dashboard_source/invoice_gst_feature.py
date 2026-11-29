@@ -476,8 +476,11 @@ def create_invoice_gst_blueprint(can_read, can_create, csrf_valid,
             for cell in sheet[1]:
                 cell.font = Font(bold=True, color="FFFFFF")
                 cell.fill = PatternFill("solid", fgColor="17365D")
+            invalid_count = 0
             for record in rows:
                 values = gst_row(record)
+                if values[14] == "Invalid Error":
+                    invalid_count += 1
                 sheet.append([
                     float(values[i]) if i in (10,11,12,13) else safe_excel_cell(values[i])
                     for i in range(len(HEADERS))
@@ -499,6 +502,8 @@ def create_invoice_gst_blueprint(can_read, can_create, csrf_valid,
                 'attachment; filename="SBI-GST-' + month + '.xlsx"'
             )
             response.headers["X-Report-Rows"] = str(len(rows))
+            # Nonzero means review-only export, NOT ready for GST filing.
+            response.headers["X-GST-Invalid-Error-Rows"] = str(invalid_count)
             response.headers["X-GST-Contract-Columns"] = str(len(HEADERS))
             response.headers["X-Reconciliation-Executed"] = "false"
             response.headers["Cache-Control"] = "private, no-store"

@@ -2,7 +2,8 @@
 
 This workbook has a 1,484-record canonical 'Clean Branch Master' table,
 followed by supplementary review records. A separate 'Review Summary' declares
-'WORKING REVIEW — NOT FINAL'. Never silently promote this to a verified DB.
+'WORKING REVIEW — NOT FINAL'. Missing billing location is informational
+for unused branch references; never auto-verify an invoice/transaction.
 
 This code reads the file in the PRIVATE runtime; no source workbook or customer
 addresses should be uploaded to public GitHub or into CI logs.
@@ -103,9 +104,10 @@ def inspect_private_workbook(path: str | Path):
             if not isinstance(pin, str) or not re.fullmatch(r"[0-9]{6}", pin.strip()):
                 optional_notices.append((n, "NO PIN CODE"))
             if fields.get("Billing Location Selection Status") == "No billing location found":
-                # This does not prove client is wrong, but it explicitly blocks
-                # auto-populating the invoice generation location.
-                issues.append((n, "INVOICE_GENERATION_LOCATION_NOT_PROVEN"))
+                # Reference master covers all SBI branches, even branches with
+                # no Meghraj invoices. Missing location is NOT a master error.
+                # Verify only when a real invoice for this SOL is processed.
+                optional_notices.append((n, "LOCATION_UNMAPPED_REFERENCE_ONLY"))
             aliases = []
             for k in ("Search Aliases", "Search Aliases2"):
                 raw = fields.get(k)
