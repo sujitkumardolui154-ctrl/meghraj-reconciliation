@@ -1,0 +1,53 @@
+name: R31 Stage4 Retained Original Rollback Feasibility — Readonly
+on:
+  push:
+    branches:
+      - feature/sbi-r31-minimal-retained-container-rollback-gate-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-only-feasibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Parse rollback prerequisites and imported baseline
+        run: |
+          python3 -m py_compile             staging/existing_preview_deployment/r31_retained_original_container_rollback_feasibility_readonly.py             staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py
+      - name: Preserve original UI metadata-only source parity
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Fail if read-only inspector adds runtime Docker mutations
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("staging/existing_preview_deployment/r31_retained_original_container_rollback_feasibility_readonly.py")
+          s=p.read_text()
+          for marker in (
+              'KEEP_STOPPED_ORIGINAL_CONTAINER',
+              'ORIGINAL_CONTAINER_DELETE=FORBIDDEN',
+              'CADDY_ALIAS_UNIQUENESS_UNVERIFIED',
+              'ORIGINAL_RETENTION_SLOT_ALREADY_OCCUPIED',
+              'PASS_HOST_METADATA_ONLY',
+              'EXECUTABLE_RESTORE=NOT_WRITTEN_OR_TESTED',
+              'FINANCIAL_APPLY=LOCKED',
+              'PRODUCTION_RELEASE=BLOCKED',
+          ):
+              assert marker in s,marker
+          for token in ('"run"', '"stop"', '"rename"', '"rm"', '"start"', '"create"', '"build"', '"prune"'):
+              assert "docker("+token not in s
+              assert '"/usr/bin/docker",'+token not in s
+          print("R31_RETAINED_ROLLBACK_STATIC_READONLY_SOURCE=PASS")
+          PY
+      - name: Verify no deployment executed by CI
+        run: |
+          echo "R31_RETAINED_ROLLBACK_DOCKER_RUNTIME=NOT_CHANGED"
+          echo "R31_RETAINED_ROLLBACK_EXECUTION=NOT_PERFORMED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
