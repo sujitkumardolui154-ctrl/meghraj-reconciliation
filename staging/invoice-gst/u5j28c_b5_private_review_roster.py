@@ -3,7 +3,7 @@
 The pinned SBI source is a WORKING REVIEW workbook. Only rows with source
 Review Flag exactly 'OK', no recorded issue, and review status pending are
 eligible for an OPTIONAL sample human review batch. The new priority is
-branches with actual invoices/transactions, not all reference rows.
+evidence review on each invoice request, regardless of past activity.
 No financial or database writes.
 """
 from __future__ import annotations
