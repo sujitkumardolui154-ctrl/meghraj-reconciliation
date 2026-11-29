@@ -48,6 +48,45 @@ class PrivateInvoiceComposition(unittest.TestCase):
                        '/invoice_gst_cancellation_ui.js', '/credit_note_ui.js'):
             self.assertIn(marker, html)
 
+    def test_document_tabs_are_separate_from_reports(self):
+        html = HTML.read_text()
+        ds = html.index('<main id="dil-documents" hidden>')
+        de = html.index("</main>", ds)
+        rs = html.index('<main id="dil-reports" hidden>')
+        re = html.index("</main>", rs)
+        docs, reports = html[ds:de], html[rs:re]
+        self.assertIn('id="dil-documents-button"', html)
+        self.assertIn('role="tablist" aria-label="Invoice and credit-note document views"', docs)
+        self.assertIn('id="ig-doc-invoice-tab"', docs)
+        self.assertIn('id="ig-doc-credit-tab"', docs)
+        for needle in ('id="ig-invoice-generator"', 'id="ig-credit-notes"',
+                       'id="ig-cancellation"'):
+            self.assertIn(needle, docs)
+            self.assertNotIn(needle, reports)
+        self.assertIn('id="ig-gst-report"', reports)
+        self.assertNotIn('id="ig-gst-report"', docs)
+        self.assertIn('["home", "reports", "documents", "imports"]', html)
+
+    def test_retired_dashboard_monitoring_does_not_load(self):
+        html = HTML.read_text()
+        for retired in ('src="/dashboard.js"', 'Supervisor API Monitoring',
+                        'id="links"', 'refreshDashboard()'):
+            self.assertNotIn(retired, html)
+
+    def test_qa_disabled_errors_have_user_friendly_explanations(self):
+        root = ROOT / "dashboard_source"
+        for name, code in (
+            ("invoice_gst_ui.js", "INVOICE_GST_FEATURE_NOT_ENABLED"),
+            ("credit_note_ui.js", "CREDIT_NOTE_FEATURE_DISABLED"),
+            ("invoice_gst_cancellation_ui.js", "INVOICE_GST_FEATURE_NOT_ENABLED"),
+        ):
+            js = (root / name).read_text()
+            self.assertIn(code, js)
+            self.assertIn("UI review", js)
+        app = APP.read_text()
+        self.assertNotIn('SBI_INVOICE_GST_FINALIZE_ENABLED', app)
+        self.assertNotIn('SBI_CREDIT_NOTE_FINALIZE_ENABLED', app)
+
     def test_private_8443_origin_patch_is_exact(self):
         source = ENTRY.read_text()
         self.assertIn('qa_port not in ("", "8443")',source)
