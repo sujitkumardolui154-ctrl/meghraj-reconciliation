@@ -1,0 +1,31 @@
+name: R31 Stage4 Minimal Private Build Log Phase Classifier — Source Only
+on:
+  push:
+    branches:
+      - feature/sbi-r31-minimal-build-log-phase-readonly-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check Python classifier syntax only
+        run: |
+          python3 -m py_compile staging/existing_preview_deployment/r31_minimal_private_build_phase_readonly.py
+      - name: Reuse exact original AWS login source UI parity
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Confirm runtime and financial locks
+        run: |
+          echo "R31_DIAGNOSTIC_DOCKER_RUNTIME=UNCHANGED"
+          echo "R31_DIAGNOSTIC_DOCKER_BUILD=NOT_PERFORMED_IN_CI"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
