@@ -54,7 +54,9 @@
       throw new Error("Unexpected response. Check sign-in and feature status.");
     const body = await response.json();
     if (!response.ok)
-      throw new Error(body.error || "Invoice service unavailable (" + response.status + ")");
+      throw new Error(body.error === "INVOICE_GST_FEATURE_NOT_ENABLED"
+        ? "UI review mode: verified SBI branch search and invoice database actions are not connected. No invoice is issued."
+        : (body.error || "Invoice service unavailable (" + response.status + ")"));
     return body;
   }
   async function csrf() {
@@ -566,7 +568,9 @@
         });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "GST report unavailable.");
+        throw new Error(data.error === "INVOICE_GST_FEATURE_NOT_ENABLED"
+          ? "GST Report UI review: an approved isolated invoice database is required before Excel export."
+          : (data.error || "GST report unavailable."));
       }
       const ct = (response.headers.get("Content-Type") || "").toLowerCase();
       if (!ct.includes("spreadsheetml.sheet"))

@@ -35,7 +35,11 @@
     });
     if (!(response.headers.get("Content-Type") || "").includes("application/json"))
       throw new Error("Invoice service unavailable or sign-in expired.");
-    return { response, data: await response.json() };
+    const data = await response.json();
+    if (data.error === "INVOICE_GST_FEATURE_NOT_ENABLED") {
+      data.error = "Invoice cancellation UI review mode: database changes are not enabled.";
+    }
+    return { response, data };
   }
   async function csrf() {
     const response = await fetch("/auth/csrf", {

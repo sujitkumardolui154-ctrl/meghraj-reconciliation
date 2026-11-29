@@ -85,7 +85,9 @@
     if (!(r.headers.get("Content-Type") || "").includes("application/json"))
       throw new Error("Credit note service unavailable.");
     const body = await r.json();
-    if (!r.ok) throw new Error(body.error || "Credit note request failed.");
+    if (!r.ok) throw new Error(body.error === "CREDIT_NOTE_FEATURE_DISABLED"
+      ? "Credit Note UI review mode: source invoice registry is not connected; no credit note is issued."
+      : (body.error || "Credit note request failed."));
     return body;
   }
   function setBusy(v) {
