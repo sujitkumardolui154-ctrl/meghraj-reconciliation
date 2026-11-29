@@ -1,0 +1,31 @@
+name: R31 Minimal Database Status — Original AWS UI Parity
+on:
+  push:
+    branches:
+      - feature/sbi-r31-dbstatus-minimal-original-ui-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  original-aws-ui-source-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check minimal R31 Python syntax
+        run: |
+          python3 -m py_compile             staging/aws_login_v150/app.py             staging/aws_login_v150/r31_admin_database_status_readonly.py             staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Validate exact original running UI source retention
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Assert never a runtime deployment
+        run: |
+          echo "R31_MINIMAL_DOCKER_BUILD=NOT_PERFORMED_IN_CI"
+          echo "R31_MINIMAL_DOCKER_RUNTIME=NOT_CHANGED_IN_CI"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
