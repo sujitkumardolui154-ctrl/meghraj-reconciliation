@@ -5,7 +5,7 @@ on:
       - "staging/aws_login_v150/private_reports_qa.py"
       - "staging/aws_login_v150/app.py"
       - "staging/invoice-gst/master_workbook_gate.py"
-      - "staging/invoice-gst/u5j28c_master_source_readonly.py staging/invoice-gst/u5j28c_b5_private_review_roster.py"
+      - "staging/invoice-gst/u5j28c_master_source_readonly.py"
       - "staging/invoice-gst/u5j28c_b5_private_review_roster.py"
       - "tests/test_u5j28c_b5_private_review_roster.py"
       - "dashboard_source/index.html"
@@ -26,4 +26,4 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_u5j28c_b5_private_review_roster.py' -v
       - name: Source-only syntax checks
         run: |
-          python3 -m py_compile staging/aws_login_v150/private_reports_qa.py staging/invoice-gst/master_workbook_gate.py staging/invoice-gst/u5j28c_master_source_readonly.py
+          python3 -m py_compile staging/aws_login_v150/private_reports_qa.py staging/invoice-gst/master_workbook_gate.py staging/invoice-gst/u5j28c_master_source_readonly.py staging/invoice-gst/u5j28c_b5_private_review_roster.py
