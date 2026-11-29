@@ -53,6 +53,21 @@ app.register_blueprint(tower)
 from project_workspace import workspace
 app.register_blueprint(workspace)
 
+# R31 Database Status: the ONLY new AWS route, disabled by default.
+# The original dashboard, Firebase login, Control Tower and personal workspace
+# remain identical to the already-running source revision 0d60f11f4aba.
+if os.environ.get("SBI_R31_DB_STATUS_ENABLED") == "admin-readonly-metadata-v1":
+    if any(os.environ.get(name) is not None for name in (
+        "SBI_R31_PRIVATE_STAGING_ENABLED",
+        "SBI_R31_11_3_RUNTIME_ENABLED",
+        "SBI_R31_11_4_RUNTIME_ENABLED",
+        "SBI_R31_INPLACE_RLS_ENABLED",
+        "SBI_R31_PAYMENT_SOURCE_READONLY_ENABLED",
+    )):
+        raise RuntimeError("R31_DB_STATUS_UNAPPROVED_MULTIFEATURE_FLAGS")
+    from r31_admin_database_status_readonly import db_status_readonly
+    app.register_blueprint(db_status_readonly)
+
 
 @app.after_request
 def secure_ui(response):
