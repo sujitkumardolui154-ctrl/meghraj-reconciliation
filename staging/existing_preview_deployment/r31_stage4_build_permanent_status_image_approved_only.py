@@ -91,8 +91,8 @@ def verify_original(sha):
             "PRIVATE_BACKUP_ROOT_UNSAFE")
     generations=[]
     for d in BACKUP_ROOT.iterdir():
-        if d.is_dir() and not d.is_symlink()
-            and d.name.startswith("before-dbstatus-"):
+        if (d.is_dir() and not d.is_symlink()
+                and d.name.startswith("before-dbstatus-")):
             required=("original-container.inspect.json",
                       "original-image.inspect.json",
                       "original-network.inspect.json")
