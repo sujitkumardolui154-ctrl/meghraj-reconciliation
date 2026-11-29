@@ -13,6 +13,9 @@ on:
       - "staging/invoice-gst/u5j28c_full_master_lookup.py"
       - "staging/aws_login_v150/private_sbi_master_qa.py"
       - "tests/test_u5j28c_b8_private_source_lookup.py"
+      - "tests/test_u5j28c_b9_private_session_acceptance.py"
+      - "dashboard_source/dashboard_sessions.py"
+      - "dashboard_source/sbi_report_access.py"
       - "tests/test_sbi_gst_issue_month_policy.py"
       - "dashboard_source/invoice_gst_core.py"
       - "dashboard_source/invoice_gst_feature.py"
@@ -28,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install isolated test dependencies
-        run: python3 -m pip install "Flask==3.1.1" "openpyxl==3.1.5"
+        run: python3 -m pip install "Flask==3.1.1" "openpyxl==3.1.5" "firebase-admin>=6.5,<8"
       - name: Reports and master source-only tests
         run: python3 -m unittest discover -s tests -p 'test_u5j28c_reports_routes.py' -v
       - name: First 42-row source review roster checks
@@ -42,6 +45,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_u5j28c_full_master_lookup.py' -v
       - name: B8 authorized source lookup tests
         run: python3 -m unittest discover -s tests -p 'test_u5j28c_b8_private_source_lookup.py' -v
+      - name: B9 full Firebase-session middleware acceptance, synthetic
+        run: python3 -m unittest discover -s tests -p 'test_u5j28c_b9_private_session_acceptance.py' -v
       - name: Source-only syntax checks
         run: |
           python3 -m py_compile staging/aws_login_v150/private_reports_qa.py staging/invoice-gst/master_workbook_gate.py staging/invoice-gst/u5j28c_master_source_readonly.py staging/invoice-gst/u5j28c_b5_private_review_roster.py
