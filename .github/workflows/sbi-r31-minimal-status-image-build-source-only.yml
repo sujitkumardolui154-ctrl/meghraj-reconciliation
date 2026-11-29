@@ -1,0 +1,49 @@
+name: R31 Stage4 Minimal Image Build Operator Syntax and Parity
+on:
+  push:
+    branches:
+      - feature/sbi-r31-dbstatus-minimal-image-build-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  minimal-source-build-only-static-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check exact new operator Python syntax
+        run: |
+          python3 -m py_compile staging/existing_preview_deployment/r31_minimal_original_ui_build_image_approved_only.py
+      - name: Check original UI and minimal Dockerfile source parity
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Confirm only 19 Dockerfile COPY sources and no compiled feature defaults
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shlex
+          path=Path('staging/aws_login_v150/Dockerfile.r31_dbstatus_exact_original_ui_candidate')
+          lines=path.read_text().splitlines()
+          copies=[]
+          for line in lines:
+              if line.startswith('COPY '):
+                  x=shlex.split(line)
+                  assert len(x)>2 and x[0]=='COPY'
+                  copies.extend(x[1:-1])
+          assert len(copies)==19 and len(set(copies))==19
+          assert all(Path(f).is_file() and not Path(f).is_symlink() for f in copies)
+          assert 'SBI_R31_DB_STATUS_ENABLED' not in path.read_text()
+          print('R31_MINIMAL_IMAGE_BUILD_SOURCE_CONTRACT=PASS')
+          PY
+      - name: Preserve AWS and finance production locks
+        run: |
+          echo "R31_MINIMAL_IMAGE_BUILD=NOT_PERFORMED_IN_GITHUB_CI"
+          echo "R31_AWS_DOCKER_RUNTIME=NOT_MODIFIED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
