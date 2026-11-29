@@ -1,0 +1,31 @@
+name: R31 Minimal Build Post-Approval Readonly Diagnostic Syntax
+on:
+  push:
+    branches:
+      - feature/sbi-r31-dbstatus-minimal-postapproval-stop-diagnostic-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readonly-syntax-and-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Parse new read-only diagnostic source
+        run: |
+          python3 -m py_compile staging/existing_preview_deployment/r31_minimal_build_postapproval_stop_readonly.py
+      - name: Reuse original UI minimal source parity
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: No Docker or finance operations in CI
+        run: |
+          echo "R31_MINIMAL_DIAG_AWS_RUNTIME=NOT_TOUCHED"
+          echo "R31_MINIMAL_DIAG_DOCKER_BUILD=NOT_PERFORMED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
