@@ -200,15 +200,19 @@ def build_invoice(source, branch):
 
 
 def gst_row(record):
-    """Exact 16-column approved Workstream D v2.7 export order."""
+    """Exact 16-column GST export; Month/FY follow Invoice Date only."""
     if record.get("status") != "FINALIZED":
         raise InvoiceError("DRAFT_NOT_EXPORTABLE")
     if record.get("verification_flags"):
         raise InvoiceError("UNVERIFIED_INVOICE_NOT_EXPORTABLE")
+    # GST reporting follows the invoice ISSUE date, not the service period.
+    # Preserve service_month/fy in the immutable source registry for other
+    # workflows; this 16-column GST projection computes its own period.
+    issued = date_value(record.get("invoice_date"), "invoice_date")
     values = (
-        record["fy"], record["invoice_branch"],
-        record["invoice_generate_location"], record["service_month"],
-        record["invoice_date"], record["sol_id"], record["client_name"],
+        financial_year(issued), record["invoice_branch"],
+        record["invoice_generate_location"], issued.strftime("%B %Y"),
+        issued.isoformat(), record["sol_id"], record["client_name"],
         record["sol_id"], record["gstin"], record["invoice_no"],
         record["taxable"], record["cgst"], record["sgst"],
         record["total"], "", record["original_branch_name"],

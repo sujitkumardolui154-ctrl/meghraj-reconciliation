@@ -123,7 +123,7 @@
       "Invalid period or cross-financial-year billing. Review before invoicing.";
     else status.textContent="Service Period: "+serviceLabel(a,b)+
       (a.slice(0,7)!==b.slice(0,7)
-        ? " · Cross-month GST filing allocation requires separate release approval."
+        ? " · GST reporting follows invoice issue date, regardless of service period."
         : " · Single-month period.");
     updateTotals();
   }
@@ -556,7 +556,7 @@
     if (busy) return;
     const month = $("ig-gst-month").value;
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
-      gstNotice.textContent = "Select a valid service month.";
+      gstNotice.textContent = "Select a valid invoice issue month.";
       return;
     }
     whenBusy(true);

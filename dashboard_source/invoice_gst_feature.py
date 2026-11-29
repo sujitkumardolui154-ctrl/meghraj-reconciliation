@@ -437,49 +437,32 @@ def create_invoice_gst_blueprint(can_read, can_create, csrf_valid,
             return failure("GST_REPORT_VIEWER_PERMISSION_REQUIRED", 403)
         month = request.args.get("month", "")
         if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month) is None:
-            return failure("INVALID_SERVICE_MONTH", 400)
+            return failure("INVALID_INVOICE_ISSUE_MONTH", 400)
         year_start = financial_year(date.fromisoformat(month + "-01"))
         if request.args.get("fy", year_start) != year_start:
-            return failure("FY_SERVICE_MONTH_CONFLICT", 422)
+            return failure("FY_INVOICE_ISSUE_MONTH_CONFLICT", 422)
         try:
             with private_db() as conn, conn.cursor() as cur:
-                # An invoice spanning Sept-Oct must not silently enter only
-                # September GST, nor be duplicated in October. Until an
-                # accounting policy allocates the service period, block the
-                # affected monthly report rather than misrepresenting it.
+                # Report inclusion is by INVOICE ISSUE MONTH, even when the
+                # services occurred in another month or span several months.
+                # Exclude cancelled invoices; service dates are not GST filters.
                 cur.execute(
-                    """SELECT 1 FROM sbi_invoice_gst.invoices i
-                       WHERE i.status='FINALIZED'
-                         AND date_trunc('month',i.service_from)
-                             <> date_trunc('month',i.service_to)
-                         AND i.service_from < (CAST(%s AS date) + INTERVAL '1 month')
-                         AND i.service_to >= CAST(%s AS date)
-                         AND NOT EXISTS (
-                             SELECT 1 FROM sbi_invoice_gst.invoice_number_cancellations c
-                             WHERE c.invoice_no=i.invoice_no
-                         )
-                       LIMIT 1""",
-                    (month + "-01", month + "-01"),
-                )
-                if cur.fetchone() is not None:
-                    return failure("MULTI_MONTH_GST_REPORT_PERIOD_POLICY_PENDING", 409)
-                cur.execute(
-                    """SELECT invoice_no, service_month, fy,
-                              invoice_branch, invoice_generate_location,
+                    """SELECT invoice_no, invoice_branch, invoice_generate_location,
                               invoice_date::text AS invoice_date,
                               original_branch_name, sol_id, client_name, gstin,
                               taxable::text AS taxable, cgst::text AS cgst,
                               sgst::text AS sgst, total::text AS total,
                               status, verification_flags
                        FROM sbi_invoice_gst.invoices
-                       WHERE service_month_key=%s AND fy=%s
-                             AND status='FINALIZED'
-                             AND NOT EXISTS (
-                                 SELECT 1 FROM sbi_invoice_gst.invoice_number_cancellations c
-                                 WHERE c.invoice_no=sbi_invoice_gst.invoices.invoice_no
-                             )
+                       WHERE invoice_date >= CAST(%s AS date)
+                         AND invoice_date < (CAST(%s AS date) + INTERVAL '1 month')
+                         AND status='FINALIZED'
+                         AND NOT EXISTS (
+                             SELECT 1 FROM sbi_invoice_gst.invoice_number_cancellations c
+                             WHERE c.invoice_no=sbi_invoice_gst.invoices.invoice_no
+                         )
                        ORDER BY invoice_no LIMIT %s""",
-                    (month, year_start, MAX_EXPORT_ROWS + 1),
+                    (month + "-01", month + "-01", MAX_EXPORT_ROWS + 1),
                 )
                 rows = cur.fetchall()
             if len(rows) > MAX_EXPORT_ROWS:
