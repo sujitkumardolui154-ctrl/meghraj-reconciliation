@@ -1,0 +1,50 @@
+name: R31 Stage4 Minimal Image Rollback Readiness — Source Only
+on:
+  push:
+    branches:
+      - feature/sbi-r31-minimal-rollback-profile-preflight-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readonly-source-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Parse original Docker runtime rollback-readiness inspector
+        run: |
+          python3 -m py_compile staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py
+      - name: Verify exact original-UI + metadata-only source parity
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Static read-only safety contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py").read_text()
+          for marker in (
+              "sha256:a493c8f4372b75b234d19e29c55d4b007d0a601801e9f8396d0e56400b941930",
+              "sha256:f1b4c1376a4665de8eea49bb8c18283d743622549a3d4206ca445df32bb262f5",
+              "PASS_STATIC_ORIGINAL_PROFILE_IDENTICAL",
+              "R31_ROLLBACK_READINESS_EXECUTABLE_ROLLBACK_TEST=NOT_PERFORMED",
+              "R31_ROLLBACK_READINESS_SENSITIVE_VALUES=NOT_PRINTED",
+              "FINANCIAL_APPLY=LOCKED",
+              "PRODUCTION_RELEASE=BLOCKED",
+          ):
+              assert marker in s, marker
+          for verb in ("run","stop","rm","restart","rmi","prune","build","create","start"):
+              assert '"/usr/bin/docker","'+verb+'"' not in s
+          print("R31_ROLLBACK_READINESS_DOCKER_MUTATION=NONE_SOURCE_VERIFIED")
+          PY
+      - name: No AWS or financial changes
+        run: |
+          echo "R31_ROLLBACK_READINESS_DOCKER_ACTIONS=NOT_RUN_IN_CI"
+          echo "R31_PERMANENT_CUTOVER=NOT_AUTHORIZED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
