@@ -11,6 +11,8 @@ on:
       - "tests/test_u5j28c_transaction_driven_master.py"
       - "tests/test_u5j28c_full_master_lookup.py"
       - "staging/invoice-gst/u5j28c_full_master_lookup.py"
+      - "staging/aws_login_v150/private_sbi_master_qa.py"
+      - "tests/test_u5j28c_b8_private_source_lookup.py"
       - "tests/test_sbi_gst_issue_month_policy.py"
       - "dashboard_source/invoice_gst_core.py"
       - "dashboard_source/invoice_gst_feature.py"
@@ -38,6 +40,8 @@ jobs:
           node --check dashboard_source/invoice_gst_ui.js
       - name: Full master lookup without transaction subset
         run: python3 -m unittest discover -s tests -p 'test_u5j28c_full_master_lookup.py' -v
+      - name: B8 authorized source lookup tests
+        run: python3 -m unittest discover -s tests -p 'test_u5j28c_b8_private_source_lookup.py' -v
       - name: Source-only syntax checks
         run: |
           python3 -m py_compile staging/aws_login_v150/private_reports_qa.py staging/invoice-gst/master_workbook_gate.py staging/invoice-gst/u5j28c_master_source_readonly.py staging/invoice-gst/u5j28c_b5_private_review_roster.py

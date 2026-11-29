@@ -90,6 +90,40 @@ if os.environ.get("SBI_PRIVATE_REPORTS_QA_ENABLED") == "1":
     from private_reports_qa import create_private_reports_qa_blueprint
     app.register_blueprint(create_private_reports_qa_blueprint())
 
+# U5J.28C-B8: separate read-only, full SBI reference lookup.
+# Enabled ONLY in private Invoice UI opt-in mode; no invoice_qa import or writes.
+# The XLSX is privately mounted and hash-checked on every authorized SOL query.
+if (os.environ.get("SBI_PRIVATE_INVOICE_UI_ENABLED") == "1"
+        and os.environ.get("SBI_PRIVATE_SBI_MASTER_LOOKUP_ENABLED") == "1"):
+    from flask import g
+    from sbi_report_access import can_view_report as _can_read_master_source
+    from private_sbi_master_qa import create_private_sbi_master_lookup_blueprint
+
+    def _can_lookup_master_reader():
+        return _can_read_master_source(
+            getattr(g, "dil_user", None),
+            getattr(g, "dil_identity", None),
+        )
+
+    def _can_lookup_master_creator():
+        user = getattr(g, "dil_user", None)
+        identity = getattr(g, "dil_identity", None)
+        if user is None or not isinstance(identity, dict):
+            return False
+        claims = getattr(user, "custom_claims", None)
+        return (
+            getattr(user, "disabled", True) is False
+            and getattr(user, "uid", None) == identity.get("uid")
+            and isinstance(claims, dict)
+            and claims.get("dil_dashboard") is True
+            and claims.get("sbi_invoice_creator") is True
+        )
+
+    app.register_blueprint(create_private_sbi_master_lookup_blueprint(
+        can_read=_can_lookup_master_reader,
+        can_create=_can_lookup_master_creator,
+    ))
+
 # U5J.27: explicit opt-in private QA invoice/credit/GST integration.
 # Distinct from the older production_gateway; Firebase install_sessions(app)
 # above provides the verified g.dil_user/g.dil_identity and CSRF helper.
