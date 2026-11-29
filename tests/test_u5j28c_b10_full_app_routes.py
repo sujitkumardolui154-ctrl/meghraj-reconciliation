@@ -105,6 +105,62 @@ class B10ActualFlaskApp(unittest.TestCase):
         ):
             return self.client.get(path, base_url="https://localhost")
 
+    def test_flat_qa_app_layout_resolves_private_ui_mount(self):
+        # Extract the pure asset resolver to test the exact flat layout
+        # without changing the running Flask app, env or user data.
+        import ast
+        import tempfile
+        tree = ast.parse((APP_DIR / "app.py").read_text())
+        nodes = [
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "_resolve_ui_root"
+        ]
+        self.assertEqual(len(nodes), 1)
+        resolver_ast = ast.Module(body=nodes, type_ignores=[])
+        ast.fix_missing_locations(resolver_ast)
+        scope = {"Path": Path}
+        exec(compile(resolver_ast, "<qa-ui-root-resolver>", "exec"), scope)
+        resolve = scope["_resolve_ui_root"]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            app_folder = root / "qa-app"
+            mount = root / "qa-dash"
+            app_folder.mkdir()
+            mount.mkdir()
+            (mount / "index.html").write_text("<p>synthetic qa</p>")
+            self.assertEqual(
+                resolve(app_folder / "app.py", qa_mount=mount),
+                mount,
+            )
+            (app_folder / "index.html").write_text("<p>sealed app</p>")
+            self.assertEqual(
+                resolve(app_folder / "app.py", qa_mount=mount),
+                app_folder,
+            )
+
+    def test_missing_all_ui_asset_roots_fails_closed(self):
+        import ast
+        import tempfile
+        code = ast.parse((APP_DIR / "app.py").read_text())
+        fn = next(
+            node for node in code.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "_resolve_ui_root"
+        )
+        isolated_ast = ast.Module(body=[fn], type_ignores=[])
+        ast.fix_missing_locations(isolated_ast)
+        scope = {"Path": Path}
+        exec(compile(isolated_ast, "<qa-ui-root-resolver>", "exec"), scope)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with self.assertRaisesRegex(
+                RuntimeError, "PRIVATE_DASHBOARD_ASSETS_NOT_FOUND"
+            ):
+                scope["_resolve_ui_root"](
+                    root / "qa-app" / "app.py", qa_mount=root / "qa-dash"
+                )
+
     def test_route_registered_on_actual_aws_app_not_legacy_fallback(self):
         matching = [
             str(rule) for rule in app.url_map.iter_rules()

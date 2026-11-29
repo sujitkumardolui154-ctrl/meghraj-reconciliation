@@ -9,6 +9,15 @@ independently confirmed.
 
 ## B10 source QA
 
+B10 initial AWS test FAILED during module import, before any route executed:
+`IndexError: 2` at `Path(__file__).resolve().parents[2]` because
+`/qa-app/app.py` is a flattened Docker bind-mount layout. No B10 tests
+were run; the captured output was `Ran 1 test, FAILED (errors=1)`.
+The follow-up fix uses guarded source-tree root resolution, accepts only
+the sealed /app directory or a read-only /qa-dash mount, and fails closed
+if no approved UI assets exist. Two regression tests cover flattened-path
+mount resolution and fail-closed missing assets.
+
 The B10 test **imports the actual** `staging/aws_login_v150/app.py` with its
 normal `install_sessions` middleware and opt-in private Invoice UI blueprints
 and validates route specificity and role checks. The test locally patches
@@ -40,6 +49,10 @@ Use a detached pinned source checkout and isolated Docker run:
 - No ports, credentials, Docker daemon socket, local DB socket or storage mounts
 - Test command `python -m unittest discover -s /qa-tests -p
   'test_u5j28c_b10_full_app_routes.py' -v`
+
+B10 corrected suite contains 15 tests total (14 synthetic, 1 pinned
+master test on AWS only). GitHub CI legitimately skips the private-source
+test; AWS run must report all 15 tests and no skips.
 
 B10 synthetic session tests do NOT satisfy real two-owner Firebase E2E;
 external approved private HTTPS test remains pending. No live deployment.
