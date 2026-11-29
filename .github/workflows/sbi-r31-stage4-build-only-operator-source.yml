@@ -1,0 +1,45 @@
+name: R31 Stage4 Build-Only Source Integrity
+on:
+  push:
+    branches:
+      - feature/sbi-r31-stage4-image-build-only-20261129
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-operator-source-syntax-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify new operator Python source is parseable
+        run: |
+          python3 -m py_compile staging/existing_preview_deployment/r31_stage4_build_permanent_status_image_approved_only.py
+      - name: Static Dockerfile COPY-context contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shlex
+          source=Path("staging/aws_login_v150/Dockerfile.r31_permanent_admin_db_status_candidate").read_text()
+          copies=[]
+          for line in source.splitlines():
+              if line.lstrip().startswith("COPY "):
+                  fields=shlex.split(line)
+                  assert len(fields)>2 and fields[0]=="COPY"
+                  for filename in fields[1:-1]:
+                      assert filename.startswith(("dashboard_source/","staging/aws_login_v150/","staging/railway_public/"))
+                      assert Path(filename).is_file() and not Path(filename).is_symlink()
+                      copies.append(filename)
+          assert 20 <= len(set(copies)) <= 50
+          print("R31_STAGE4_BUILD_DOCKERFILE_SOURCE_ALLOWLIST=PASS")
+          PY
+      - name: Preserve runtime and finance locks
+        run: |
+          echo "R31_STAGE4_DOCKER_BUILD=NOT_PERFORMED_IN_CI"
+          echo "R31_STAGE4_DOCKER_APPLICATION=NOT_TOUCHED_BY_CI"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
