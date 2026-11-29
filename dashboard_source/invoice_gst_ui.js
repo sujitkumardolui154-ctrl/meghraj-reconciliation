@@ -317,7 +317,7 @@
   // Fallback is SOURCE-only. An unverified reference is never inserted
   // into ig-branch select or sent as a branch_key for invoice finalization.
   async function showSourceCandidate(query, serial, priorNotice="") {
-    if(!/^\\d{5}$/.test(query)) {
+    if(!/^\d{5}$/.test(query)) {
       if(serial===lookupSequence && priorNotice)
         $("ig-branch-status").textContent=priorNotice;
       return;
