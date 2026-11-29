@@ -1,0 +1,20 @@
+name: U5J.28C-B7 active-invoice source-only QA
+on:
+  pull_request:
+    paths:
+      - "staging/invoice-gst/u5j28c_b7_active_invoice_source_audit.py"
+      - "tests/test_u5j28c_b7_active_invoice_source_audit.py"
+      - ".github/workflows/u5j28c-b7-active-invoice-source.yml"
+permissions:
+  contents: read
+jobs:
+  synthetic-source-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install offline parser dependency
+        run: python3 -m pip install "openpyxl==3.1.5"
+      - name: Source-only audit regression
+        run: python3 -m unittest discover -s tests -p 'test_u5j28c_b7_active_invoice_source_audit.py' -v
+      - name: Source code syntax verification
+        run: python3 -m py_compile staging/invoice-gst/u5j28c_b7_active_invoice_source_audit.py
