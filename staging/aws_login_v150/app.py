@@ -82,6 +82,70 @@ if os.environ.get("SBI_R31_PRIVATE_STAGING_ENABLED") == "isolated-ownerqa-fireba
         app.register_blueprint(runtime_r3114)
 
 
+
+# U5J.27: explicit opt-in private QA invoice/credit/GST integration.
+# Distinct from the older production_gateway; Firebase install_sessions(app)
+# above provides the verified g.dil_user/g.dil_identity and CSRF helper.
+# Feature reads require existing report-viewer or creator entitlement.
+# Finalization remains subject to module-local isolated-QA flags, never enabled here.
+if os.environ.get("SBI_PRIVATE_INVOICE_UI_ENABLED") == "1":
+    from flask import g
+    from dashboard_sessions import csrf_valid as _invoice_csrf_valid
+    from sbi_report_access import can_view_report as _can_view_report
+    from invoice_gst_feature import create_invoice_gst_blueprint
+    from invoice_gst_cancellation import create_invoice_cancellation_blueprint
+    from credit_note_feature import create_credit_note_blueprint
+
+    def _invoice_report_viewer():
+        return _can_view_report(
+            getattr(g, "dil_user", None),
+            getattr(g, "dil_identity", None),
+        )
+
+    def _invoice_claim_authorized(claim):
+        user = getattr(g, "dil_user", None)
+        identity = getattr(g, "dil_identity", None)
+        if user is None or not isinstance(identity, dict):
+            return False
+        if (getattr(user, "disabled", True) is not False
+                or getattr(user, "uid", None) != identity.get("uid")):
+            return False
+        claims = getattr(user, "custom_claims", None)
+        return (
+            isinstance(claims, dict)
+            and claims.get("dil_dashboard") is True
+            and claims.get(claim) is True
+        )
+
+    @app.get("/invoice_gst_ui.js")
+    @app.get("/invoice_gst_cancellation_ui.js")
+    @app.get("/credit_note_ui.js")
+    def private_invoice_scripts():
+        from flask import request
+        asset = request.path.removeprefix("/")
+        response = send_from_directory(
+            str(UI_ROOT), asset, mimetype="application/javascript"
+        )
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+
+    app.register_blueprint(create_invoice_gst_blueprint(
+        can_read=_invoice_report_viewer,
+        can_create=lambda: _invoice_claim_authorized("sbi_invoice_creator"),
+        csrf_valid=_invoice_csrf_valid,
+    ))
+    app.register_blueprint(create_invoice_cancellation_blueprint(
+        can_read=_invoice_report_viewer,
+        can_cancel=lambda: _invoice_claim_authorized("sbi_invoice_canceller"),
+        csrf_valid=_invoice_csrf_valid,
+    ))
+    app.register_blueprint(create_credit_note_blueprint(
+        can_read=_invoice_report_viewer,
+        can_create=lambda: _invoice_claim_authorized("sbi_credit_note_creator"),
+        csrf_valid=_invoice_csrf_valid,
+    ))
+
+
 @app.after_request
 def secure_ui(response):
     response.headers["Cache-Control"] = "private, no-store"

@@ -5,12 +5,15 @@ FROM python:3.12-slim-bookworm
 WORKDIR /app
 COPY staging/aws_login_v150/requirements.txt /tmp/requirements.txt
 RUN python -m pip install --no-cache-dir -r /tmp/requirements.txt && \
-    python -m pip install --no-cache-dir "psycopg[binary]>=3.2,<4"
+    python -m pip install --no-cache-dir "psycopg[binary]>=3.2,<4" "reportlab>=4.2,<5" "Pillow>=11,<13"
 COPY dashboard_source/dashboard_sessions.py dashboard_source/dashboard_login_pages.py /app/
 COPY dashboard_source/login.html dashboard_source/login.css dashboard_source/login.js /app/
 COPY dashboard_source/index.html dashboard_source/dashboard.js dashboard_source/dashboard_theme.css /app/
 COPY dashboard_source/account.js dashboard_source/dil_floating_assistant.js /app/
 COPY staging/aws_login_v150/app.py /app/app.py
+COPY dashboard_source/sbi_report_access.py dashboard_source/invoice_gst_ui.js dashboard_source/invoice_gst_cancellation_ui.js dashboard_source/credit_note_ui.js /app/
+COPY dashboard_source/invoice_gst_core.py dashboard_source/invoice_gst_feature.py dashboard_source/invoice_gst_pdf.py dashboard_source/invoice_annexure_intake.py /app/
+COPY dashboard_source/invoice_gst_cancellation.py dashboard_source/credit_note_core.py dashboard_source/credit_note_feature.py dashboard_source/credit_note_pdf.py /app/
 COPY staging/private_multisite/private_origin.py /app/private_origin.py
 COPY staging/private_multisite/private_entrypoint.py /app/private_entrypoint.py
 COPY staging/aws_login_v150/tower_readonly.py /app/tower_readonly.py
