@@ -51,3 +51,30 @@ The vendor private ZIP must be independently recovered and verified before impor
 
 **Locks:** Financial Apply=LOCKED; invoice/credit note finalization=LOCKED;
 production release=BLOCKED. No database changes or production deploy.
+
+## B5 — First 42-row private review roster
+
+The six flags in the source workbook are `915 / 447 / 68 / 46 / 6 / 2`.
+Four of the 46 `OK` rows overlap with alias conflicts, leaving **42**
+nonconflicted `OK` source records for **human review only**. They are
+**not** verified data or approved invoice-generation addresses.
+
+To create a private 0600 CSV on AWS, never committed to GitHub:
+```bash
+umask 077
+mkdir -p /home/ubuntu/sbi-invoice-private-qa/reviewer-evidence
+chmod 0700 /home/ubuntu/sbi-invoice-private-qa/reviewer-evidence
+# Operator runs the pinned, offline, non-root Docker image with:
+# /qa = read-only GitHub staging/invoice-gst directory
+# /qa-data/master.xlsx = read-only matching SBI master workbook
+# /review = writable private folder only
+python /qa/u5j28c_b5_private_review_roster.py \
+  --source-xlsx /qa-data/master.xlsx \
+  --private-output /review/SBI_U5J28C_B5_PENDING_INDEPENDENT_REVIEW.csv
+```
+No database access, network, master overwrite, financial apply or auto status
+changes. The reviewed rows must separately supply proper client name, invoice
+branch, invoice generation location, recipient title/address, GSTIN/client class,
+reviewer/evidence/approval. A blank approval cell is not an authorization.
+Preserve leading-zero SOL IDs as TEXT in Excel. The 447 `NO ALTERNATE ALIAS`
+rows are second-priority review, not necessarily invalid.

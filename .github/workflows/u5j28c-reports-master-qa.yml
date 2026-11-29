@@ -5,7 +5,9 @@ on:
       - "staging/aws_login_v150/private_reports_qa.py"
       - "staging/aws_login_v150/app.py"
       - "staging/invoice-gst/master_workbook_gate.py"
-      - "staging/invoice-gst/u5j28c_master_source_readonly.py"
+      - "staging/invoice-gst/u5j28c_master_source_readonly.py staging/invoice-gst/u5j28c_b5_private_review_roster.py"
+      - "staging/invoice-gst/u5j28c_b5_private_review_roster.py"
+      - "tests/test_u5j28c_b5_private_review_roster.py"
       - "dashboard_source/index.html"
       - "tests/test_u5j28c_reports_routes.py"
       - ".github/workflows/u5j28c-reports-master-qa.yml"
@@ -20,6 +22,8 @@ jobs:
         run: python3 -m pip install "Flask==3.1.1" "openpyxl==3.1.5"
       - name: Reports and master source-only tests
         run: python3 -m unittest discover -s tests -p 'test_u5j28c_reports_routes.py' -v
+      - name: First 42-row source review roster checks
+        run: python3 -m unittest discover -s tests -p 'test_u5j28c_b5_private_review_roster.py' -v
       - name: Source-only syntax checks
         run: |
           python3 -m py_compile staging/aws_login_v150/private_reports_qa.py staging/invoice-gst/master_workbook_gate.py staging/invoice-gst/u5j28c_master_source_readonly.py
