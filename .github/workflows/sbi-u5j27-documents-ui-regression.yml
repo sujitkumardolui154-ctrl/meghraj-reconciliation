@@ -1,0 +1,33 @@
+name: U5J.27 Documents UI regression and private image QA
+
+on:
+  pull_request:
+    paths:
+      - "dashboard_source/index.html"
+      - "dashboard_source/invoice_gst_ui.js"
+      - "dashboard_source/credit_note_ui.js"
+      - "dashboard_source/invoice_gst_cancellation_ui.js"
+      - "tests/test_private_invoice_module_integration.py"
+      - ".github/workflows/sbi-u5j27-documents-ui-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  document-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Targeted invoice, credit-note, GST UI regression
+        run: python3 -m unittest discover -s tests -p 'test_private_invoice_module_integration.py' -v
+      - name: JavaScript syntax (changed modules only)
+        run: |
+          node --check dashboard_source/invoice_gst_ui.js
+          node --check dashboard_source/credit_note_ui.js
+          node --check dashboard_source/invoice_gst_cancellation_ui.js
+      - name: Build isolated private image without deployment
+        run: |
+          docker build --pull=false \
+            --build-arg SBI_SOURCE_SHA="${{ github.sha }}" \
+            -t sbi-private-documents-qa:ci \
+            -f staging/private_multisite/Dockerfile.private_multisite_review .
