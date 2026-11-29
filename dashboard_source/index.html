@@ -680,6 +680,17 @@ numbers to preserve leading zeros.</small></p>
         signal: controller.signal
       });
       if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        if (response.status === 403 &&
+            detail.error === "REPORT_VIEWER_PERMISSION_REQUIRED")
+          throw new Error("Report access requires an approved report-viewer role.");
+        if (response.status === 503 &&
+            detail.error === "REPORT_DATA_SOURCE_NOT_CONNECTED")
+          throw new Error("Reports are not connected to an approved read-only source in this private QA stage.");
+        if (response.status === 503 &&
+            ["REPORT_SOURCE_VERIFICATION_FAILED",
+             "REPORT_SOURCE_CONTRACT_UNVERIFIED"].includes(detail.error))
+          throw new Error("Report source validation is incomplete; downloads remain disabled.");
         throw new Error("Report unavailable (HTTP " + response.status + ").");
       }
       const type = response.headers.get("Content-Type") || "";

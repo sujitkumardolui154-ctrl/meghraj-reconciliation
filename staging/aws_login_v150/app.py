@@ -83,6 +83,13 @@ if os.environ.get("SBI_R31_PRIVATE_STAGING_ENABLED") == "isolated-ownerqa-fireba
 
 
 
+# U5J.28C-R1: opt-in QA report routes (no source configured, so 503).
+# Report permission is enforced independently of Firebase dashboard sign-in.
+# Old v1.4.2 production/Firestore and financial writer APIs stay disconnected.
+if os.environ.get("SBI_PRIVATE_REPORTS_QA_ENABLED") == "1":
+    from private_reports_qa import create_private_reports_qa_blueprint
+    app.register_blueprint(create_private_reports_qa_blueprint())
+
 # U5J.27: explicit opt-in private QA invoice/credit/GST integration.
 # Distinct from the older production_gateway; Firebase install_sessions(app)
 # above provides the verified g.dil_user/g.dil_identity and CSRF helper.
