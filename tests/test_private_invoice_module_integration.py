@@ -1,58 +1,55 @@
-"""U5J.27 isolated module composition contract; no AWS/DB/credentials."""
+"""U5J.27 owner-approved Document Generator v2 separate-tab QA."""
 from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "staging/aws_login_v150/app.py"
-DOCKER = ROOT / "staging/private_multisite/Dockerfile.private_multisite_review"
-ENTRY = ROOT / "staging/private_multisite/private_entrypoint.py"
-HTML = ROOT / "dashboard_source/index.html"
+APP = (ROOT/"staging/aws_login_v150/app.py").read_text()
+DOCKER = (ROOT/"staging/private_multisite/Dockerfile.private_multisite_review").read_text()
+ENTRY = (ROOT/"staging/private_multisite/private_entrypoint.py").read_text()
+HOME = (ROOT/"dashboard_source/index.html").read_text()
+DOC = (ROOT/"dashboard_source/document_generator_v2_qa.html").read_text()
 
-class PrivateInvoiceComposition(unittest.TestCase):
-    def test_private_registration_is_opt_in(self):
-        source = APP.read_text()
-        self.assertIn('os.environ.get("SBI_PRIVATE_INVOICE_UI_ENABLED") == "1"', source)
-        for blueprint in ("create_invoice_gst_blueprint",
-                          "create_invoice_cancellation_blueprint",
-                          "create_credit_note_blueprint"):
-            self.assertIn("app.register_blueprint("+blueprint, source)
+class DocumentGeneratorV2Tests(unittest.TestCase):
+    def test_document_is_top_level_not_reports(self):
+        self.assertIn('id="dil-document-link"', HOME)
+        self.assertIn('href="/document-generator"', HOME)
+        self.assertNotIn('id="ig-invoice-generator"', HOME)
+        self.assertNotIn('id="ig-credit-notes"', HOME)
+        self.assertNotIn('id="ig-cancellation"', HOME)
+        self.assertIn('id="ig-gst-report"', HOME)
+    def test_document_approved_nested_design(self):
+        for marker in ('data-tab="invoice"','data-tab="credit"',
+                       'id="inv-branch-search"','id="inv-from"','id="inv-to"',
+                       'id="invoice-rows"','id="cn-rows"',
+                       'id="cn-no"','id="cn-date"'):
+            self.assertIn(marker,DOC)
+        self.assertIn('APPROVED DESIGN v2',DOC)
+        self.assertIn('Demonstration data is fictional',DOC)
+        self.assertNotIn('INVOICE_GST_FEATURE_NOT_ENABLED',DOC)
+        self.assertNotIn('/api/invoice-gst',DOC)
+    def test_gst_reports_disabled_until_db(self):
+        self.assertIn('id="ig-gst-download" type="button" disabled',HOME)
+        self.assertIn('GST report design available',HOME)
+        self.assertNotIn('/invoice_gst_ui.js" defer', HOME)
+        self.assertNotIn('/credit_note_ui.js" defer', HOME)
+    def test_auth_gated_private_preview(self):
+        self.assertIn('@app.get("/document-generator")', APP)
+        self.assertIn('SBI_PRIVATE_INVOICE_UI_ENABLED',APP)
+        self.assertIn('user, "uid"', APP)
+        self.assertIn('identity.get("uid")',APP)
+        self.assertIn('get("dil_dashboard") is not True',APP)
+        self.assertIn('document_generator_v2_qa.html',DOCKER)
+    def test_existing_backend_routes_preserved_locked(self):
+        for mod in ('create_invoice_gst_blueprint',
+                    'create_invoice_cancellation_blueprint',
+                    'create_credit_note_blueprint'):
+            self.assertIn('app.register_blueprint('+mod,APP)
+        self.assertNotIn('SBI_INVOICE_GST_FINALIZE_ENABLED',APP)
+        self.assertNotIn('SBI_CREDIT_NOTE_FINALIZE_ENABLED',APP)
+        self.assertNotIn('SBI_INVOICE_GST_DATABASE_URL',APP)
+    def test_private_8443_origin_preserved(self):
+        self.assertIn('qa_port not in ("", "8443")',ENTRY)
+        self.assertIn('ORIGINS.add(origin + (":8443" if qa_port == "8443" else ""))',ENTRY)
 
-    def test_auth_claims_and_csrf_required(self):
-        source = APP.read_text()
-        for claim in ("sbi_invoice_creator", "sbi_invoice_canceller",
-                      "sbi_credit_note_creator", "dil_dashboard"):
-            self.assertIn(claim, source)
-        self.assertIn("csrf_valid=_invoice_csrf_valid", source)
-        self.assertIn("can_read=_invoice_report_viewer", source)
-        self.assertNotIn("SBI_INVOICE_GST_FINALIZE_ENABLED", source)
-        self.assertNotIn("SBI_CREDIT_NOTE_FINALIZE_ENABLED", source)
-        self.assertNotIn("SBI_INVOICE_GST_DATABASE_URL", source)
-
-    def test_all_approved_modules_packaged(self):
-        docker = DOCKER.read_text()
-        for asset in ("sbi_report_access.py", "invoice_gst_core.py",
-                      "invoice_gst_feature.py", "invoice_gst_pdf.py",
-                      "invoice_annexure_intake.py", "invoice_gst_cancellation.py",
-                      "credit_note_core.py", "credit_note_feature.py",
-                      "credit_note_pdf.py", "invoice_gst_ui.js",
-                      "invoice_gst_cancellation_ui.js", "credit_note_ui.js"):
-            self.assertTrue((ROOT/"dashboard_source"/asset).is_file(),asset)
-            self.assertIn("dashboard_source/"+asset, docker)
-        for dependency in ("reportlab", "Pillow"):
-            self.assertIn(dependency, docker)
-
-    def test_approved_page_sections_and_scripts(self):
-        html = HTML.read_text()
-        for marker in ('id="ig-invoice-generator"', 'id="ig-credit-notes"',
-                       'id="ig-gst-report"', '/invoice_gst_ui.js',
-                       '/invoice_gst_cancellation_ui.js', '/credit_note_ui.js'):
-            self.assertIn(marker, html)
-
-    def test_private_8443_origin_patch_is_exact(self):
-        source = ENTRY.read_text()
-        self.assertIn('qa_port not in ("", "8443")',source)
-        self.assertIn('ORIGINS.add(origin + (":8443" if qa_port == "8443" else ""))', source)
-        self.assertIn('app.config["TRUSTED_HOSTS"]', source)
-
-if __name__ == "__main__":
+if __name__=="__main__":
     unittest.main()

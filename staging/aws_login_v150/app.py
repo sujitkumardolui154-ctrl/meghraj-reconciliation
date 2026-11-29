@@ -182,6 +182,31 @@ def dashboard():
     return response
 
 
+@app.get("/document-generator")
+def approved_document_generator_preview():
+    """Owner-approved v2 UX reference: authenticated fictional demonstration only."""
+    from flask import abort, g
+    if os.environ.get("SBI_PRIVATE_INVOICE_UI_ENABLED") != "1":
+        abort(404)
+    user = getattr(g, "dil_user", None)
+    identity = getattr(g, "dil_identity", None)
+    if (user is None or not isinstance(identity, dict)
+            or getattr(user, "disabled", True) is not False
+            or getattr(user, "uid", None) != identity.get("uid")
+            or (getattr(user, "custom_claims", None) or {}).get("dil_dashboard") is not True):
+        abort(403)
+    response = send_from_directory(
+        str(UI_ROOT), "document_generator_v2_qa.html", mimetype="text/html"
+    )
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "connect-src 'self'; frame-src 'none'; base-uri 'none'; "
+        "frame-ancestors 'none'; form-action 'self'"
+    )
+    return response
+
+
 @app.get("/dashboard-theme.css")
 def dashboard_theme_css():
     return send_from_directory(
