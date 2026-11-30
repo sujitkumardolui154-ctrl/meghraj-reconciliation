@@ -54,6 +54,9 @@
 - **16.57A (protected mapping preparation):** Operator terminal reported `TWO_OWNER_CONNECTOR_MAPPING=PASS`, `PROTECTED_BINDING_FILE=READY`, `ORIGINAL_MAPPING_PRESERVED=YES`, `ROLE_PASSWORD_FILES=NOT_PROVISIONED`. A protected local connector mapping was prepared for two restricted test owners. Private mapping data **not committed**.
 - **16.57B (protected credentials):** Operator terminal reported `TWO_RESTRICTED_ROLE_PASSWORDS=PASS`, `PASSWORD_FILES_PERMISSION=0600`, `PASSWORDS_DISCLOSED=NONE`, `OLD_QA_ROLE_PASSWORDS=ROTATED`, `STAGE16_57B=PASS`. Password files are server-local only; **no credentials or UIDs stored in GitHub**. Real signed Firebase-to-PG E2E still pending. No live application or main/staging DB writes.
 
+
+- **16.57C (restricted connector integration to disposable PostgreSQL):** Operator terminal reported `OWNER_1_RESTRICTED_CONNECTION=PASS`, `OWNER_1_RLS_READONLY=PASS`, `OWNER_2_RESTRICTED_CONNECTION=PASS`, `OWNER_2_RLS_READONLY=PASS`, `STAGE16_57C=PASS`, `TEST_EXIT=0`; verified password-authenticated connections, role-to-UID mapping, 4 RLS checks, lack of write privileges and one-owner rows within disposable PostgreSQL. **REAL_SIGNED_FIREBASE_TO_PG_E2E=PENDING** because these connections were invoked from isolated candidate code using mapped UIDs and not from a verified browser Firebase session through the Flask route. **MAIN_STAGING_DATABASE_WRITES=NONE, FINANCIAL_APPLY=LOCKED, PRODUCTION_RELEASE=BLOCKED**. No credentials or UIDs archived.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
