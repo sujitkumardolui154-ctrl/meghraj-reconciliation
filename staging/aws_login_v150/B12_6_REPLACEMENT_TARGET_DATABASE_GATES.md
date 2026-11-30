@@ -1,0 +1,48 @@
+# B12.6 — In-place replacement target and database management gate
+
+**Status:** PRE-DEPLOYMENT; no AWS rollout performed. **Source branch:** `feature/b12-6-inplace-readonly-gate-20261130`.
+
+## Start here — Identify the replacement target (B12.6.2)
+
+The historical existing-URL Reports upstream is `sbi-reports-main-6d320a1d0368:8080` behind `aws_lightsail-caddy-1`, with prior image `sbi-reporting-main:6d320a1d0368` (source `1d3139b32949a9bb83ee2191858a12275220ca3b`). These values are **historical references, not verified live targets**. The earlier user's AWS command reported all three of the Reports container, Caddy and B11.5 QA base image absent from its selected Docker daemon. Therefore **STOP until the correct AWS host/daemon is established**.
+
+The existing Caddy configuration has multiple routes/upstreams; preserve the legacy Pipeline route. Never replace it with the old compose file, never run the old blue-green script, and never overwrite a locally modified Caddyfile or `.env`.
+
+Run `b12_6_identify_replacement_and_db_readonly.sh` after the B12.6.1A discovery. It reports runtime and database *metadata* only and does not read passwords or execute any write. If the image cannot be located, the target stays UNCONFIRMED.
+
+## Database management tasks included in the same release gate
+
+| Gate | Database task | Reuse / new proof | Blocking decision |
+| --- | --- | --- | --- |
+| DB-1 identity | Distinguish Ubuntu host PostgreSQL 16/main from Docker QA/test databases, identify actual DB host of replacement process | Reuse U5J.19/20 central PG inventory only with host match | No DB host guesswork |
+| DB-2 database separation | Confirm `sbi_reconciliation_main` and `sbi_reconciliation_staging`; no QA data pointed at main | Reuse central PG identity, verify current host metadata | Any conflict blocks |
+| DB-3 access | Confirm `sbi_pr129_report_login` can only read approved schemas; no CREATE, UPDATE, INSERT, DELETE, DDL, replication or escalation | Reuse U5J.21 role audit; requires runtime recheck and authenticated reader test | Reader credentials and host must be approved; never publish or print secrets |
+| DB-4 application wiring | Identify application-side DB environment variable **names only**, runtime mount count, network and exact read-only adapter; compare before/after release | New mapping evidence (B12.6) | Do not connect on unverified assumptions |
+| DB-5 tenant isolation | Map Firebase owner identity to DB tenant scope with least privilege; verify two-owner isolation if employee access is in scope | Reuse R31 QA; redo changed runtime boundary tests | Do not enable broad RLS feature flags or expose QA routes |
+| DB-6 data-source contract | Verify approved SBI SOL master and certified invoice/payment source; compare report schema and values against certified snapshot | Reuse approved 53/18 column QA, repeat runtime-bound contracts | Missing source returns 503; no fabricated data |
+| DB-7 backup / restore | Check existing backup schedules, S3 parity, retention and restoration evidence; preserve pre-deployment DB restore point and original image | Reuse U5J/central PG backup evidence only if timestamp/current target validated | No restore, deletion or backup configuration changes in B12.6 |
+| DB-8 migration / rollback | Schema migration plan must have backup, compatibility, rollback and explicit independent approval; current B12.6 **does no migration** | New written rollout evidence required | No migration and no financial write by default |
+| DB-9 post-swap audit | Prove all application DB reads use approved read-only adapter, session isolation, report parity, unchanged DB counts and no unexpected writes | Run when actual release is approved | In-place traffic switch not authorized until all release gates pass |
+
+**Read-only metadata are not sufficient** to certify the report-role password, mount security, backup recoverability, production readiness or financial engine. No SQL read test is silently performed with production credentials.
+
+## Deployment separation
+
+1. **B12.6.1A:** current Docker daemon and Git checkout identity. Read-only.
+2. **B12.6.2:** Identify replacement target **and database management dependencies**. Read-only, script included.
+3. **B12.6.3:** verify pinned QA base image and compile build candidate on correct host, with no traffic switch.
+4. **B12.6.4–6:** reuse historical QA by matching source revision, image digest, interface and environment; retest changed auth, DB-adapter, reports and restricted methods.
+5. **B12.6.7:** independent approval, original container/image and mounts preserved, explicit rollback owner/steps, controlled in-place service replacement.
+6. **B12.6.8:** browser/auth/API/DB isolation smoke checks, negative writes, independent rollback acceptance.
+
+## Immutable rules
+
+- Financial Apply LOCKED; production release BLOCKED until specifically approved.
+- No client financial writes, reconciliation Apply, invoice/credit-note finalization, SQL migrations, permission changes, new databases, new public DB ports or log dumps.
+- No new permanent container or domain; preserve SSLIP hostname and current Caddy upstream mapping.
+- `staging/aws_lightsail/.env`, passwords, tokens, cookies and DB records never committed to GitHub or pasted into chat.
+- Historical PASS evidence is reusable **only when** provenance, source/image and environment/contract parity are verified; the current runtime mismatch makes unconditional reuse invalid.
+
+## Completion criteria for this stage
+
+`TARGET_FOUND=YES` is not enough. Record verified target container ID/image digest, source commit, proxy upstream and networks (without secrets), DB host identity and main/staging separation, read-only role test, backup/restore evidence, candidate binding configuration and rollback. Until then, **B12.6 deployment is blocked**.
