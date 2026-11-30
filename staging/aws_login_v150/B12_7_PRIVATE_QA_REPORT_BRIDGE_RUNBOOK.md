@@ -154,6 +154,16 @@ Connected GitHub app verified `sujitkumardolui154-ctrl/sbi-qa-report-private` is
 
 **Next safe stage:** R31 Stage 1D schema-security catalog collection, including role grants, financial summary view security options, RLS policy counts, FK dependency counts and possible mapping-table-name count. It does not read financial rows, print view definitions or test live tenant access. Source `b12_7_r31_stage1d_readonly_security_catalog.sh` pinned at `920336aaefdc5727b8f801e63d114129dc0c66a3`; B12.7 collector source has been extended to allow `r31-stage1d`, with completeness checks and safe value parser. New collector and test candidates require explicit syntax/synthetic validation before running; no agent or AWS service changes.
 
+## R31 Stage 1D accepted / Stage 1E source-prepared (2026-12-01 IST)
+
+The private GitHub `qa-reports/latest.json` was fetched through the connected app and verified as a new `r31-stage1d` report (run `0bd53fa436be657b0e2fb45b` at `2026-11-30T18:30:33+00:00`, 2026-12-01 00:00:33 IST). It reports `process_exit_code=0`, `DISCOVERY_PASS`, schema certification `NOT_GRANTED`. Before future overwrites, the report was archived in private GitHub at `qa-reports/archive/2026-12-01-r31-stage1d-0bd53fa436be657b0e2fb45b.json`, and security interpretation was stored in private `qa-reports/reviews/r31-stage1d-view-security-review-20261201.md`.
+
+The report-reader role has SELECT on only the named financial summary views; no direct SELECT/INSERT/UPDATE/DELETE on the three inspected base tables. Both views have security-invoker false and security-barrier false; RLS policy count is zero on those tables, and no mapping-table name candidates were found by the limited regex. These observations do not prove or disprove effective application-layer owner isolation or view query filtering. `R31_STAGE1_SCHEMA_CONTRACT=REVIEW_REQUIRED`.
+
+**New Stage 1E source:** `b12_7_r31_stage1e_view_dependency_readonly.sh` (pinned at commit `a6c90846ee57af0713a13e1d2d77694f7d84609c`) inspects only metadata counts for source-relation dependencies, function dependencies, view-owner superuser/BYPASSRLS flags, and report-reader schema usage. B12.7 bridge now allowlists `r31-stage1e` with strict completeness checks; offline regression tests also added. This source-prepared stage has **not** been executed on AWS. Run `python3 -m py_compile`, `bash -n`, synthetic self-test and offline unit tests before one approved read-only collection. Continue using the private GitHub upload with the already configured owner-only token file; no token values in command or ChatGPT.
+
+**After Stage 1E:** independent DBA/security approved review of actual view query and owner-scoping contract in a private location, not migration or production release. No widening grants, RLS activation or report view replacement from this source-only inspection.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
