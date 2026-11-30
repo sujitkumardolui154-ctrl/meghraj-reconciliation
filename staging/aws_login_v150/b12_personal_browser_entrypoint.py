@@ -57,8 +57,14 @@ from dashboard_sessions import ORIGINS, is_master  # noqa: E402
 from bulk_reports import bulk_report  # noqa: E402
 from readonly_reports_gateway import readonly_reports  # noqa: E402
 
-app.register_blueprint(bulk_report)
-app.register_blueprint(readonly_reports)
+if app.blueprints.get(bulk_report.name) is None:
+    app.register_blueprint(bulk_report)
+elif app.blueprints[bulk_report.name] is not bulk_report:
+    raise RuntimeError("B12_BLUEPRINT_CONFLICT")
+if app.blueprints.get(readonly_reports.name) is None:
+    app.register_blueprint(readonly_reports)
+elif app.blueprints[readonly_reports.name] is not readonly_reports:
+    raise RuntimeError("B12_BLUEPRINT_CONFLICT")
 
 # This is the public SSLIP entrypoint, NOT the Tailscale-only entrypoint.
 # Reject legacy-origin POST requests, wildcards and unknown Host values.
