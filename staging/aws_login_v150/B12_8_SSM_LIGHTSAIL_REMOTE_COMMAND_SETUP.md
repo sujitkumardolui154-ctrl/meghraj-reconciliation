@@ -2,6 +2,28 @@
 
 **Scope:** prepare one-time, least-privilege Systems Manager access for `sbi-reconciliation-stage`, without changing its existing SSLIP/Caddy, Docker runtime, PostgreSQL, Firebase, financial Apply, or 34-task deployment state. **Live IAM changes, hybrid activation, agent registration, SSM SendCommand and Session Manager access are NOT executed.**
 
+## B12.8.2 — Operator local agent preflight evidence (2026-11-30 IST)
+
+Operator supplied `B12_8_PREFLIGHT_EXIT=0` with:
+
+- `HOST_OS_ID=ubuntu`, `HOST_OS_VERSION_ID=24.04`, `HOST_ARCH=x86_64`.
+- `SSM_AGENT_SNAP=INSTALLED`, `SSM_AGENT_SNAP_SERVICE=active`, `SSM_AGENT_DEB=NOT_FOUND`; the DEB service is inactive, not evidence of a second installed agent.
+- `SSM_REGISTRATION_FILE=NOT_FOUND_AT_COMMON_PATHS` — absence at checked paths is not proof of no registration by other methods.
+- `AWS_SSM_DNS=PASS`, `AWS_SSMMESSAGES_DNS=PASS` — DNS only, not full TLS/endpoint connectivity.
+- `SUDO_NONINTERACTIVE=AVAILABLE`.
+- No IAM/activation/agent changes or remote command action in this inspection script.
+- AWS plugin **fresh read-only recheck** still reports `SSM_MANAGED_NODES=0`, `HYBRID_ACTIVATIONS=0`, `SSM_HYBRID_SERVICE_ROLES=0`; STS plugin caller `arn:aws:iam::146415808408:root`.
+
+**Gate decisions:**
+- B12.8.1 AWS control-plane inventory — PASS (API read-only).
+- B12.8.2 local agent preflight — PASS (discovery only); active Snap means **do not reinstall or restart**.
+- B12.8.3 SSM hybrid service IAM role — **BLOCKED_SECURITY_APPROVAL**; no role exists. Candidate trust JSON `B12_8_SSM_HYBRID_AGENT_TRUST.json` is committed for review but is not applied.
+- B12.8.4 activation — BLOCKED on role approval; none created.
+- B12.8.5 registration — BLOCKED on activation and registration plan.
+- B12.8.6 restricted remote command — BLOCKED pending registration and replacement of root connector caller with an appropriate least-privilege execution identity.
+
+**Next action:** Independent IAM/security review of dedicated `SBI-B128-SSM-HybridAgent` trust policy and `AmazonSSMManagedInstanceCore` attachment. Do not change the Firebase WIF role. After explicit approval, the IAM administrator may create the role; do not use root-connected plugin for arbitrary remote commands. No activation ID/code or token should be transmitted in chat or public GitHub.
+
 ## 0. Live AWS API findings — 2026-11-30 IST
 
 Read-only AWS plugin calls confirmed:
