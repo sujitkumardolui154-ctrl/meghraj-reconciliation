@@ -209,6 +209,16 @@ Private archival/report: `qa-reports/archive/2026-12-01-r31-stage1f-22333961c80e
 
 **Status:** SOURCE_PREPARED_ONLY. Taskboard statuses unchanged. Financial Apply LOCKED, Production Release BLOCKED; automatic monitoring DISABLED.
 
+## R31 Stage 1G private QA accepted as source discovery only (2026-12-01 IST)
+
+Latest privately archived report `qa-reports/archive/2026-12-01-r31-stage1g-4a45d160c3ab5d49b8ae05b6.json` was fetched via connected GitHub and independently verified: stage `r31-stage1g`, run `4a45d160c3ab5d49b8ae05b6`, timestamp `2026-11-30T18:50:48+00:00`, pinned source `5ea0b3e2c3b3af63c027bb916fd196c3c17171a9`, exit 0, `DISCOVERY_PASS`, `complete_stage_certification=NOT_GRANTED`. The source-only report indicated viewer claim checks but no explicit scope argument or end-user UID forwarding in the inspected helper/gateway. It expressly reports deployed source parity NOT_TESTED and effective tenant isolation UNVERIFIED. This is not a verified live vulnerability or employee access test.
+
+Detailed private interpretation: `qa-reports/reviews/r31-stage1g-report-boundary-review-20261201.md`. The 34-task register remains 9 REVIEW, 17 PENDING, 8 BLOCKED; all 34 say production No.
+
+**R31 Stage 1H next:** read-only identification of actual running reports gateway image/source SHA and backend identity propagation contract; only compare pinned source to verified runtime. No financial rows, user session tokens, Docker environment dumps, schema changes or live HTTP security probes as part of inventory. Separate DBA/security authorization and nonproduction test users required for true tenant isolation acceptance.
+
+**Monitoring:** explicitly DISABLED. `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
