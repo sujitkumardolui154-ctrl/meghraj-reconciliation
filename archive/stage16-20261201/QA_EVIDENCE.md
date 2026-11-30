@@ -78,6 +78,9 @@
 
 - **16.60D (network-ready connector image):** Operator terminal reported `SOURCE_IMAGE_VERIFIED=PASS`, `NETWORK_CONNECTOR_PATCH=PASS`, `NEW_CANDIDATE_IMAGE=BUILT`, `NEW_IMAGE_CONNECTOR=PASS`, `ORIGINAL_IMAGE_UNCHANGED=PASS`, `STAGE16_60D=PASS`, `RUNNING_CONTAINERS_CHANGED=NO`, `PUBLIC_PORTS_ADDED=NONE`, `LIVE_APPLICATION_CHANGED=NO`. AWS-local image tag: `sbi-stage16-integrated:qa-pg-net-v1`, based on `sbi-stage16-integrated:qa-v1`; candidate connector now uses host `sbi-stage16-31-disposable` rather than `127.0.0.1`. This is an **operator-reported image build and static source check**, not a GitHub-built image or deployed route. Actual restricted PG connector test from new image and signed Firebase E2E remain **PENDING**. No financial or production unlock.
 
+
+- **16.60E (restricted PG connection through new network image):** Operator output: `OWNER_1_DATABASE_CONNECTION=PASS`, `OWNER_1_RLS_ISOLATION=PASS`, `OWNER_1_WRITE_ACCESS=DENIED`, `OWNER_2_DATABASE_CONNECTION=PASS`, `OWNER_2_RLS_ISOLATION=PASS`, `OWNER_2_WRITE_ACCESS=DENIED`, `STAGE16_60E=PASS`, `TEST_EXIT=0`. Verified password-authenticated restricted PG access from ephemeral network-ready image to disposable PostgreSQL, with four RLS tables and denied financial writes for each role. **No actual signed Firebase cookie or Flask route request was used**; `REAL_SIGNED_FIREBASE_TO_PG_E2E=PENDING`. Live app and main/staging database unchanged; `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
