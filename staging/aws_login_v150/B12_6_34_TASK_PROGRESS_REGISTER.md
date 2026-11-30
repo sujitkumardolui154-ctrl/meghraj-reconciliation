@@ -89,6 +89,14 @@
 **Counts:** PASS 0; QA_REUSED 0; PENDING 18; BLOCKED 8; REVIEW 8; FAILED 0; NOT_APPLICABLE 0; TOTAL 34.
 **Next eligible action:** targeted read-only Stage 1C for source-hash index key/predicate, exact owner-column booleans, RLS metadata and approved schema-contract comparison intake. Do not alter indexes, add owner fields or allow financial writes without separate DBA/security approval.
 
+## B12.7 auxiliary workflow — private QA report bridge
+
+**New source-only support milestone:** `b12_7_qa_report_bridge.py` and its offline tests/runbook are being prepared on a separate B12.7 branch. No AWS QA report has been uploaded, no private destination connected, and no new terminal report has been evaluated as a result of this work. **All 34 task statuses above remain unchanged.**
+
+**Critical privacy finding:** the GitHub source repository is public. Real AWS QA evidence must **not** be committed there; B12.7 outputs only a narrowly allowlisted local JSON report by default, and the optional GitHub upload fails closed unless the separate destination is verified **private**. Read-only stage commands are allowlisted and SHA-pinned.
+
+**After future private report becomes accessible:** use the connected GitHub app to fetch `qa-reports/latest.json` from the approved private report repository, verify its stage, timestamps/source commit, script exit, approved signals and QA provenance, then refresh the **same 34-row register**. A bridge status `DISCOVERY_PASS` is not independent production or database schema certification. Financial Apply remains LOCKED and release BLOCKED.
+
 ## Status vocabulary
 
 - **BLOCKED:** Blocked by prerequisite or approval.
