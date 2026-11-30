@@ -25,6 +25,7 @@ import r31_caddy_login_handler_target_readonly as login
 
 ROOT=Path(__file__).resolve().parents[2]
 MAX_MEMBERS=90
+MAX_CADDY_NETWORKS=6
 LEGACY_NAME="aws_lightsail-sbi-preview-1"
 LEGACY_ALIAS="sbi-preview"
 
@@ -94,7 +95,7 @@ def upstream_from_mounted_config(config):
     require(endpoint is not None,"LOGIN_UPSTREAM_SYNTAX_UNSUPPORTED")
     return endpoint
 
-def inspect_shared_network_containers(network,original,caddy_container):
+def inspect_attached_network_containers(network,original,caddy_container,require_original):
     # Only running containers attached to the one already verified private
     # bridge network; no scan of unrelated networks or credentials.
     ids=caddy.docker_read("ps","--filter","network="+network,
@@ -117,9 +118,11 @@ def inspect_shared_network_containers(network,original,caddy_container):
         require(ep is not None and ep["running"],
                 "SHARED_NETWORK_ACTIVE_MEMBER_MISMATCH")
         others.append(current)
-    require(original.get("Id") in seen and caddy_container.get("Id") in seen,
-            "SHARED_NETWORK_MISSING_ORIGINAL_OR_CADDY")
-    print("R31_CADDY_DOCKER_TARGET_SHARED_NETWORK=PASS_RUNNING_MEMBER_INVENTORY")
+    require(caddy_container.get("Id") in seen,
+            "CADDY_NOT_IN_EXPECTED_NETWORK")
+    require((original.get("Id") in seen) is require_original,
+            "ORIGINAL_NETWORK_MEMBERSHIP_CHANGED")
+    print("R31_CADDY_DOCKER_TARGET_ATTACHED_NETWORK=PASS_RUNNING_MEMBER_INVENTORY")
     print("R31_CADDY_DOCKER_TARGET_CONTAINER_IDENTIFIERS=NOT_DISCLOSED")
     return others
 
@@ -136,9 +139,34 @@ def main(sha):
     caddy.reserved_names_available()
     body=caddy.config_from_live_caddy(proxy)
     host,port=upstream_from_mounted_config(body)
-    others=inspect_shared_network_containers(network,original,proxy)
-    result,count=classify_target(host,port,original,proxy,others,network)
-    require(count<=1,"UPSTREAM_ENDPOINT_AMBIGUOUS_MULTIPLE_MATCHES")
+    networks=(proxy.get("NetworkSettings") or {}).get("Networks") or {}
+    require(isinstance(networks,dict)
+            and 1<=len(networks)<=MAX_CADDY_NETWORKS
+            and network in networks,
+            "CADDY_ATTACHED_NETWORK_SET_UNEXPECTED")
+    matches=[]
+    default_result="UPSTREAM_ENDPOINT_NOT_RESOLVED_ON_CADDY_NETWORKS"
+    for attached in sorted(networks):
+        others=inspect_attached_network_containers(
+            attached,original,proxy,attached==network)
+        candidate,count=classify_target(
+            host,port,original,proxy,others,attached)
+        if count>0:
+            matches.append((attached,candidate,count))
+        elif attached==network:
+            default_result=candidate
+    require(len(matches)<=1
+            and all(entry[2]==1 for entry in matches),
+            "UPSTREAM_ENDPOINT_AMBIGUOUS_MULTIPLE_MATCHES")
+    if matches:
+        matched_network,result,count=matches[0]
+        scope=("ORIGINAL_SHARED_NETWORK" if matched_network==network
+               else "ANOTHER_CADDY_ATTACHED_NETWORK")
+    else:
+        result,count=default_result,0
+        scope="NOT_MATCHED_ON_CADDY_ATTACHED_NETWORKS"
+    print("R31_CADDY_DOCKER_TARGET_CADDY_NETWORK_COUNT="+str(len(networks)))
+    print("R31_CADDY_DOCKER_TARGET_MATCH_SCOPE="+scope)
     print("R31_CADDY_DOCKER_TARGET_BACKEND_CLASS="+result)
     print("R31_CADDY_DOCKER_TARGET_MATCH_COUNT="+str(count))
     print("R31_CADDY_DOCKER_TARGET_UPSTREAM_VALUE=NOT_DISCLOSED")
