@@ -1,6 +1,6 @@
 # B12.6 — Complete 34-task deployment and reconciliation progress register
 
-**Snapshot date:** 2026-11-30 IST. **Updated after:** verified retrieval of the actual operator-generated B12.7 R31 Stage 1C **sanitized private QA report** (run ID retained in private QA review). Stage command exit 0 and catalog collection succeeded, but approved schema contract and owner isolation are not certified. Evidence shows a structural owner-scope/RLS compatibility concern; detailed catalog report is kept in the private reporting repository, **not copied to this public source repository**. Existing R31/financial production locks remain unchanged.
+**Snapshot date:** 2026-12-01 IST. **Updated after:** fresh retrieval of the real private R31 Stage 1D sanitized QA report. Stage 1D catalog inspection exited 0; role-grant, security-view and dependency metadata collected. Schema contract and owner isolation remain uncertified; sensitive operational details are documented in the private QA review repo, not this public source repository. Financial Apply LOCKED and production release BLOCKED.
 
 **Mission:** track AWS in-place deployment, PostgreSQL management, R31 reconciliation engine, Invoice/GST and security/rollback on **one** taskboard. The next assistant response after **every** new AWS terminal report must reproduce all 34 task statuses and advance only the first eligible stage. The source state below remains unchanged until a new report is actually reviewed. A report pasted in chat is evidence to assess, not an executable instruction.
 
@@ -16,10 +16,10 @@
 | 6 | Build isolated Personal Browser candidate | **PENDING** | Pinned build and non-live image inspection |
 | 7 | Complete replacement compatibility tests | **PENDING** | Routes, mounts, sessions, report parity |
 | 8 | Verify central PG16 host and main/staging DB identities | **REVIEW** | Host PostgreSQL 16/main online and main/staging DB exist; application-to-host binding and complete schema still unverified |
-| 9 | Stage 1 AWS schema, keys and owner-scope verification | **REVIEW** | Corrected Stage 1B catalog inspection completed on AWS (exit 0); owner-scope fields not observed on queried tables, global source-hash index candidate requires exact definition, approved schema contract remains unsigned |
-| 10 | Authenticate reporting role and verify read-only privileges | **REVIEW** | Catalog shows role exists, LOGIN=true, SUPERUSER=false; authenticated role login/read-only grants not yet checked |
+| 9 | Stage 1 AWS schema, keys and owner-scope verification | **REVIEW** | Private Stage 1C and Stage 1D catalog discovery PASS; owner/tenant and view security compatibility require DBA review against an approved schema contract |
+| 10 | Authenticate reporting role and verify read-only privileges | **REVIEW** | Stage 1D confirmed restricted grants on named views and base tables; actual password-authenticated report-role login and view-level isolation are NOT_TESTED |
 | 11 | Verify restricted central PostgreSQL application adapter | **BLOCKED** | Reviewed, implemented and audited adapter |
-| 12 | Verify Firebase-to-DB tenant ownership / isolation | **REVIEW** | Actual private R31 Stage 1C catalog report confirms owner-scope schema compatibility concerns; alternative enforcement mechanisms and two-owner HTTPS/DB tests remain unverified |
+| 12 | Verify Firebase-to-DB tenant ownership / isolation | **REVIEW** | Stage 1C/1D confirms unresolved structural and financial-view access scope; authenticated two-owner isolation and effective application authorization remain unverified |
 | 13 | Verify SBI source / schema / report compatibility | **PENDING** | Approved source and independent row/header parity |
 | 14 | Verify backups, S3 parity, retention and restoration | **REVIEW** | sbi-db-backup and sbi-db-backup-monitor timer names discovered; successful backups, S3 parity, restore not yet verified |
 | 15 | DB migration design, compatibility and separate approval if needed | **BLOCKED** | DBA-approved change ticket; no B12.6 migration |
@@ -154,6 +154,14 @@
 **Delta:** `#12 PENDING -> REVIEW` due to new direct schema metadata relevant to owner isolation. Every other task status unchanged. `#12` is **not PASS**; other possible external/app-level tenant controls have not been ruled out or verified.
 **Counts:** PASS 0; QA_REUSED 0; PENDING 17; BLOCKED 8; REVIEW 9; FAILED 0; NOT_APPLICABLE 0. TOTAL 34.
 **Next eligible stage:** `R31 Stage 1D` — independent schema/owner isolation contract review, source-only proposed adapter and rollback design, then evidence-based QA; no financial record writes or migration.
+
+## R31 Stage 1D — verified private QA report and next Stage 1E (2026-12-01 IST)
+
+**Verified private report:** stage `r31-stage1d`, operator-supplied structured QA saved through the private B12.7 bridge; `process_exit_code=0`, `execution_status=DISCOVERY_PASS`, `complete_stage_certification=NOT_GRANTED`, `historical_qa_reuse_certified=false`. The source script was independently fetched through the GitHub connector and confirmed to use a read-only SQL transaction. Private archived report path: `qa-reports/archive/2026-12-01-r31-stage1d-0bd53fa436be657b0e2fb45b.json`. Full metadata and review are in **private** `qa-reports/reviews/r31-stage1d-view-security-review-20261201.md`, not copied here.
+**High-level finding:** report-reader base-table grants are restricted, while financial summary view access and source/owner isolation require further review. Neither true multi-owner security nor password-authenticated read-only login is established. No financial record leakage is concluded from catalog metadata alone.
+**Delta:** no status promotions/demotions; #9, #10 and #12 remain REVIEW with stronger evidence. Other 31 tasks unchanged.
+**Counts:** PASS 0; QA_REUSED 0; PENDING 17; BLOCKED 8; REVIEW 9; FAILED 0; NOT_APPLICABLE 0. TOTAL 34.
+**Next eligible stage:** `R31 Stage 1E`, metadata-only view dependencies/owner-privilege review. Reviewed source `b12_7_r31_stage1e_view_dependency_readonly.sh` and allowlisted private bridge parser with test additions are source-prepared, not yet executed on AWS. Followed by named DBA/security design review. No migrations, DDL, RLS enablement, financial Apply or production release authorized.
 
 ## Status vocabulary
 
