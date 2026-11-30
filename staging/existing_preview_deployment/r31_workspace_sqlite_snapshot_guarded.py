@@ -159,6 +159,11 @@ def choose_backup_path():
 def snapshot(path,source_stat):
     # The source SQLite DB is not modified by the backup SQL statements.
     destination=choose_backup_path()
+    capacity=os.statvfs(SNAP_ROOT)
+    available=capacity.f_bavail*capacity.f_frsize
+    require(available>=max(64*1024*1024,source_stat.st_size*3),
+            "SNAPSHOT_HOST_FREE_SPACE_INSUFFICIENT")
+    print("R31_WORKSPACE_SNAPSHOT_HOST_SPACE=PASS_CAPACITY_HEADROOM")
     temp=destination.with_suffix(".partial")
     require(not temp.exists() and not temp.is_symlink(),
             "SNAPSHOT_PARTIAL_ALREADY_EXISTS")
