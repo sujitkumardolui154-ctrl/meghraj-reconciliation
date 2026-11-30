@@ -28,6 +28,7 @@ SAFE_API_POSTS = frozenset({
     "/api/credit-notes/lookup",
     "/api/credit-notes/preview",
     "/api/payment-reconciliation/preflight",
+    "/api/bulk-report/generate",  # Historical AWS source-only XLSX -> ZIP, no DB writes.
 })
 
 PERSONAL_WORKSPACE_POSTS = frozenset({
