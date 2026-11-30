@@ -1,0 +1,84 @@
+name: R31 Caddy Mounted Config Mismatch — Readonly Diagnostics
+on:
+  push:
+    branches:
+      - feature/sbi-r31-caddy-live-config-structure-diagnostic-20261130
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  classify-caddy-source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Python syntax checks
+        run: |
+          python3 -m py_compile \
+            staging/existing_preview_deployment/r31_caddy_live_mount_structure_diagnostic_readonly.py \
+            staging/existing_preview_deployment/r31_caddy_handoff_original_route_readonly.py \
+            staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py
+      - name: Offline mounted config classification fixtures
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          from contextlib import redirect_stdout
+          from io import StringIO
+          sys.path.insert(0,"staging/existing_preview_deployment")
+          from r31_caddy_live_mount_structure_diagnostic_readonly import classify_config
+          source=Path("staging/aws_login_v150/Caddyfile.workspace").read_text()
+          out=StringIO()
+          with redirect_stdout(out):
+              classify_config(source)
+          result=out.getvalue()
+          assert "R31_CADDY_DIAG_MOUNTED_CONFIG_CLASS=WORKSPACE" in result
+          assert "R31_CADDY_DIAG_STRICT_EXPECTED_UPSTREAM_COUNT=1" in result
+          assert "R31_CADDY_DIAG_CLASSIFICATION=EXACT_EXPECTED_PROXY_LINE_PRESENT" in result
+          # Vary only the trailing syntax; strict format should fail, diagnostic
+          # should classify valid token differently instead of assuming no route.
+          variant=source.replace(
+              "reverse_proxy sbi-login-workspace:8080",
+              "reverse_proxy sbi-login-workspace:8080 {")
+          out=StringIO()
+          with redirect_stdout(out):
+              classify_config(variant)
+          result=out.getvalue()
+          assert "R31_CADDY_DIAG_STRICT_EXPECTED_UPSTREAM_COUNT=0" in result
+          assert "R31_CADDY_DIAG_DIRECT_EXPECTED_UPSTREAM_COUNT=1" in result
+          assert "DIFFERENT_SYNTAX" in result
+          assert "R31_CADDY_DIAG_CADDYFILE_CONTENT=NOT_DISCLOSED" in result
+          print("R31_CADDY_DIAG_OFFLINE_KNOWN_AND_VARIANT_SOURCE=PASS")
+          PY
+      - name: Verify read-only/no-secret-output source contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          src=Path("staging/existing_preview_deployment/r31_caddy_live_mount_structure_diagnostic_readonly.py").read_text()
+          for marker in (
+              'R31_CADDY_DIAG_CADDYFILE_CONTENT=NOT_DISCLOSED',
+              'R31_CADDY_DIAG_UPSTREAM_HOSTS=NOT_DISCLOSED',
+              'R31_CADDY_DIAG_ACTUAL_LOADED_RUNTIME_ROUTE=NOT_VERIFIED',
+              'R31_CADDY_DIAG_CUTOVER_AUTHORIZATION=NOT_GRANTED',
+              'R31_CADDY_DIAG_DOCKER_CADDY_MUTATIONS=NONE',
+              'FINANCIAL_APPLY=LOCKED',
+              'PRODUCTION_RELEASE=BLOCKED'
+          ):
+              assert marker in src,marker
+          for mutation in ('stop','start','rm','rename','run','create','build','restart','exec','reload'):
+              assert 'docker_read("'+mutation+'"' not in src
+              assert '"/usr/bin/docker","'+mutation+'"' not in src
+          assert 'shell=True' not in src
+          print("R31_CADDY_DIAG_NONDESTRUCTIVE_SOURCE=PASS")
+          PY
+      - name: No AWS deployment or financial writes
+        run: |
+          echo "R31_CADDY_DIAG_AWS_RUNTIME=NOT_TOUCHED"
+          echo "R31_CADDY_DIAG_LIVE_ALIAS_TRANSFER=NOT_TESTED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
