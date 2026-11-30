@@ -44,6 +44,14 @@ The full engine **does not become live** merely because the B12.6 Personal Brows
 
 **Sequence:** first B12.6.1–2 target discovery, then R31 Stage 1 read-only schema evidence, then Stage 2 approval, Stage 3 adapter implementation/QA (only when separately authorized), Stage 4 security/rollback signoff, and only then any approved release. Reuse past R31/U5J QA with exact provenance; rerun only changed boundary tests.
 
+## Mandatory rule — populate all tasks after every terminal report
+
+**Track all 34 checkpoints** in [B12_6_34_TASK_PROGRESS_REGISTER.md](B12_6_34_TASK_PROGRESS_REGISTER.md).
+
+After **every** AWS terminal output supplied in this conversation: (1) identify stage/host/exit status and evaluate real evidence; (2) update the **complete 34-row taskboard**, preserving prior verified results; (3) show changed task statuses and counts totaling 34; (4) identify blockers and give the **next eligible stage and safe executable command** without asking the operator to reselect; (5) advance only after the prior gate is independently verified as PASS or properly matched historical QA. A failure or partial report triggers a read-only diagnostic for that same stage, **not** a skip or release.
+
+GitHub taskboard updates require reviewed evidence; no terminal output is automatically executed on AWS. Database migrations, live traffic swaps, financial writes and role/security changes still require their own approvals. Do not interpret printed `echo` safety labels as evidence that the database was unchanged.
+
 ## Deployment separation
 
 1. **B12.6.1A:** current Docker daemon and Git checkout identity. Read-only.
