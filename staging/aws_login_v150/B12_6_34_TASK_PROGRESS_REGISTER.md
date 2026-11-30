@@ -48,13 +48,13 @@
 | 22 | Verify 23 Nov 2026 new-only cutoff, replay and idempotency | **REVIEW** | R26.8 new-only/UTR/IST synthetic fence passed inside R26.9 CI; actual approved 23-Nov cutoff replay, concurrency and idempotency outstanding | **No** |
 | 23 | R31 security and rollback authorization | **BLOCKED** | Independent security/release/DB approvals | **No** |
 | 24 | Verify live Firebase login, owner access and expiry | **REVIEW** | R7 Firebase emulator and historical R31 session evidence reused for source-level review; current deployed HTTPS two-owner session/access/expiry acceptance outstanding | **No** |
-| 25 | Dashboard, Control Tower and Bulk Report preservation | **REVIEW** | Operator B12 current feature-commit changed-source syntax verified: app.py Python PASS and invoice_gst_ui.js Node JS PASS; this is syntax-only, no runtime/route/functional parity. Historical U5J UI CI reused; changed B12 integration still pending | **No** |
-| 26 | Invoice/GST master data, annexure and PDF previews | **REVIEW** | Current changed invoice_gst_ui.js JS syntax PASS from operator B12 check; historical invoice/GST core/PDF source tests reused. Actual UI preview, annexure, approved master, GST and logo/PDF acceptance outstanding | **No** |
+| 25 | Dashboard, Control Tower and Bulk Report preservation | **REVIEW** | Operator B12 pinned source regression reported PASS on AWS terminal; 7/7 B12 Personal Browser policy tests passed, including Bulk Report read-only policy and invoice write denied; changed app.py Python syntax and invoice_gst_ui.js JS syntax PASS. Private invoice composition command invoked but complete output not visible in screenshot. Live dashboard/routes/source parity still untested | **No** |
+| 26 | Invoice/GST master data, annexure and PDF previews | **REVIEW** | Operator changed invoice_gst_ui.js syntax PASS and Personal Browser invoice preview policy PASS (source-only); historical invoice/GST core/PDF tests reused. Actual UI preview, source-approved master, GST/annexure and logo/PDF remain untested | **No** |
 | 27 | Credit Note lookup, preview, PDF, cancellation restrictions | **REVIEW** | Invoice/GST combined isolated Credit Note CI passed and core/feature/PDF source matched; current source, cancellation/negative-finalize and approved record-preview QA remain | **No** |
 | 28 | Payment Evidence, SOL-wise reporting and data access | **REVIEW** | R4 Payment Evidence HTTP and R7 local Firebase CI passed; 11 selected payment/report/auth files SHA-identical; approved current SOL/employee evidence access untested | **No** |
 | 29 | Report 53/18 column parity, GST branch search, source accuracy | **REVIEW** | Historical protected 53-column/XLSX synthetic rules and U5J28C report-source CI passed; independent actual 53/18 headers, row/value and branch/GST search parity missing | **No** |
-| 30 | Reuse historical R31/U5J/B11.5/B12.5 QA, rerun deltas | **REVIEW** | Operator changed B12 app.py Python and invoice_gst_ui.js JS syntax PASS; prior R26.9/R4/R7/U5J CI provenance reused. Complete runtime contract and changed-source integration/route tests still pending | **No** |
-| 31 | Authenticated HTTPS/CSRF/tenant/denied-write security | **REVIEW** | Current anonymous HTTPS route probes: TLS_VERIFY=0, login 200, /dashboard, /api/reporting/v2, /api/bulk-report/status, /pipeline all 401; current two-owner Firebase/SOL, CSRF and denied-financial-write acceptance not certified | **No** |
+| 30 | Reuse historical R31/U5J/B11.5/B12.5 QA, rerun deltas | **REVIEW** | Operator B12 integration regression status PASS, 7/7 B12 policy tests visible and source syntax PASS; past CI packages R26.9/R4/R7/U5J reused. Current installed AWS Reports entrypoint/image still historical; runtime contract/image compatibility and current live routes untested | **No** |
+| 31 | Authenticated HTTPS/CSRF/tenant/denied-write security | **REVIEW** | Operator B12 source-only security policy tests PASS including financial write deny, owner routes, private evidence-upload disabled by default; no live Firebase two-owner HTTPS, effective SOL/tenant and CSRF acceptance; prior anonymous HTTPS negative tests recorded | **No** |
 | 32 | Release signoffs and original image/mount rollback | **BLOCKED** | Owner + DBA + security approvals | **No** |
 | 33 | Approved SSLIP in-place replacement | **BLOCKED** | Approved change, rollback operator and no permanent extra containers | **No** |
 | 34 | Post-deploy browser/module/DB/security acceptance | **PENDING** | Independent pass/rollback verification | **No** |
@@ -315,6 +315,10 @@ New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in
 
 
 ## Consolidated current terminal evidence and anti-repetition register (2026-12-01 IST)
+
+- Operator AWS Lightsail terminal screenshot (2026-12-01 IST): `test_b12_personal_browser_policy` executed, **7 tests OK**; `B12_INTEGRATION_REGRESSION=PASS` printed by shell script after both requested unittest discover invocations; screenshot does not display earlier private invoice module test lines/count, so count independently confirmed for B12 policy only. `LIVE_RUNTIME=NOT_TESTED`, `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED` were printed. Retain as source-level QA evidence only. Do not repeat unchanged B12 policy syntax or these source tests. **Current live AWS Reports image still historic; no B12 runtime parity cert.**
+
+
 
 - Operator changed-source syntax check, using pinned feature revision `7f024b79a27e03f6715dc96f35c0e262c99dc648`: `B12_APP_PYTHON_SYNTAX=PASS`, `INVOICE_GST_JS_SYNTAX=PASS`, `CHANGED_SOURCE_SYNTAX=PASS`, `RUNTIME_COMPATIBILITY=NOT_TESTED`. Source syntax recheck not necessary without a new file change. Current B12 integration tests remain open.
 
