@@ -1,0 +1,102 @@
+# B12.7 — Private AWS QA reporting bridge (source candidate)
+
+**Status:** Code and offline tests prepared; **AWS installation / synthetic execution / GitHub private upload not performed**. Financial Apply LOCKED, Production Release BLOCKED.
+
+## Critical privacy finding
+
+The current source repository **sujitkumardolui154-ctrl/meghraj-reconciliation is PUBLIC**, so DO NOT upload AWS QA reports to it. Source code and synthetic unit tests may remain here, but **live QA reports must be kept local or written only to a separately owned PRIVATE GitHub repo** with an explicitly approved, narrowly scoped token. Do not use a private "branch" in a public repository; public-branch contents are public. No source or AWS artifact is automatically made private by GitHub Actions.
+
+## Architecture
+
+AWS Lightsail -> exactly allowlisted SHA-pinned *read-only QA script* -> in-memory restricted parser -> local file `~/.local/state/sbi-qa-bridge/latest.json` (directory 0700, file 0600) -> optional explicit authenticated PUT to **verified private** GitHub `qa-reports/latest.json` -> ChatGPT GitHub connector reads the latest private report on a future user request -> update all 34 tasks and provide next eligible action.
+
+Never store full terminal output or raw bank data in GitHub. The collector only persists whitelisted fixed status labels, owner-column YES/NO, RLS flags and validated source-index column names, plus a run ID, stage, source pin, exit code and SHA256 of stage script. All other output is dropped. It never exposes secrets in its own printed error messages.
+
+## Source and commands
+
+File: `staging/aws_login_v150/b12_7_qa_report_bridge.py` (Python 3.11+, stdlib only).
+Offline tests: `tests/test_b12_7_qa_report_bridge.py`; workflow: `.github/workflows/b12-7-qa-report-bridge-offline.yml`.
+
+### Step A — synthetic self-test ONLY (initial first step)
+
+On AWS Ubuntu, fetch a reviewed immutable commit of the bridge, then run its local synthetic test. This does **not** access PostgreSQL, Docker, Firebase, or private GitHub and does **not** save a report:
+
+```bash
+(
+  set -e
+  BRIDGE="$(mktemp)"
+  trap 'rm -f "$BRIDGE"' EXIT
+  URL="https://raw.githubusercontent.com/sujitkumardolui154-ctrl/meghraj-reconciliation/a9d02bd59e59c0d2cf539884ecf4866cfb73c1a7/staging/aws_login_v150/b12_7_qa_report_bridge.py"
+  curl -fsSL --connect-timeout 5 --max-time 30 "$URL" -o "$BRIDGE"
+  python3 "$BRIDGE" self-test
+)
+```
+
+Expected: `B12_7_SELF_TEST=PASS`, `B12_7_RAW_OUTPUT_EXCLUSION=PASS`, `B12_7_PUBLISH_DEFAULT=DISABLED`.
+
+### Step B — one-time protected local installation
+
+Only after Step A passes, download the reviewed version to the **user's home directory**, never overwriting the live /home/ubuntu/sbi-aws-app source checkout, Caddyfile, .env or QA images:
+
+```bash
+umask 077
+mkdir -p "$HOME/.local/bin"
+curl -fsSL   "https://raw.githubusercontent.com/sujitkumardolui154-ctrl/meghraj-reconciliation/a9d02bd59e59c0d2cf539884ecf4866cfb73c1a7/staging/aws_login_v150/b12_7_qa_report_bridge.py"   -o "$HOME/.local/bin/sbi-qa-bridge.py"
+chmod 700 "$HOME/.local/bin/sbi-qa-bridge.py"
+python3 "$HOME/.local/bin/sbi-qa-bridge.py" self-test
+```
+
+This installs a QA helper to the operator's home; no daemon, cron, systemd timer or public port is added.
+
+### Step C — local report only (no publishing, after Stage A/B accepted)
+
+```bash
+python3 "$HOME/.local/bin/sbi-qa-bridge.py" run --stage r31-stage1c
+```
+
+This triggers the *exact* pinned R31 Stage 1C read-only catalog check. The wrapper saves a report to `~/.local/state/sbi-qa-bridge/latest.json`, **not to GitHub**. It prints concise result codes rather than requiring long terminal copy-paste. Do not treat `DISCOVERY_PASS` as full schema certification. Other supported stages: `aws-runtime`, `aws-database`, `r31-schema`, `r31-stage1b`, `combined`. **No arbitrary shell commands can be supplied**.
+
+### Step D — enable publishing only after new PRIVATE reporting repo and security approval
+
+1. Create a new PRIVATE GitHub repository with no financial data. For example `sujitkumardolui154-ctrl/sbi-qa-report-private`. Check its GitHub visibility says **Private**. (This tool cannot create that repo automatically.) The code hard-refuses public reporting destinations.
+2. Create a fine-grained GitHub token restricted **only to that repo** and Contents Read/Write (plus repository metadata read), with a short expiry and authorized owner. Do not paste this token into ChatGPT, GitHub source, AWS command history or shared logs.
+3. Store it in an operator-owned file with mode 0600, for example `$HOME/.config/sbi-qa-bridge/token`. Use a hidden interactive prompt, not a literal value in a shell command:
+   ```bash
+   umask 077
+   install -d -m 700 "$HOME/.config/sbi-qa-bridge"
+   read -r -s -p "Private GitHub report token: " TOKEN
+   printf '\n'
+   printf '%s' "$TOKEN" > "$HOME/.config/sbi-qa-bridge/token"
+   unset TOKEN
+   chmod 600 "$HOME/.config/sbi-qa-bridge/token"
+   ```
+4. **Explicit approval required:** Publish an already-sanitized local report only:
+   ```bash
+   python3 "$HOME/.local/bin/sbi-qa-bridge.py" publish \
+     --private-repo sujitkumardolui154-ctrl/sbi-qa-report-private \
+     --token-file "$HOME/.config/sbi-qa-bridge/token"
+   ```
+5. After a private report is visible, enable one-command run + publish (not unattended):
+   ```bash
+   python3 "$HOME/.local/bin/sbi-qa-bridge.py" run \
+     --stage r31-stage1c \
+     --private-repo sujitkumardolui154-ctrl/sbi-qa-report-private \
+     --token-file "$HOME/.config/sbi-qa-bridge/token"
+   ```
+6. Confirm your connected ChatGPT GitHub app has permission to the new private repo. Then you can say: **"Read the latest private AWS QA report, update all 34 tasks and prepare the next stage."** The bridge does not itself give ChatGPT AWS access or automatically trigger a chat turn.
+
+## Safety acceptance
+
+- [ ] Repository public/private check confirmed; no real report sent to public repo.
+- [ ] Python syntax/isolated unit test pass.
+- [ ] AWS synthetic `self-test` passes without network/financial access.
+- [ ] One local report generated from one vetted read-only stage (never uploads raw output).
+- [ ] Private repo owner and scoped token approved; token 0600 and not logged.
+- [ ] Verify GitHub REST rejects a public repo and uploads only to verified private repo.
+- [ ] Verify ChatGPT connector can read the actual private report after user request.
+- [ ] QA report metadata reviewed against actual AWS evidence; all 34 task statuses updated conservatively.
+- [ ] No finance Apply, database migrations, user-role changes, Caddy changes, live replacement or unattended scheduling.
+
+## Limits
+
+This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
