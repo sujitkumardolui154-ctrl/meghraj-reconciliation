@@ -32,7 +32,7 @@
 | 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Current live Caddy adapted route QA: exclusive G1 route group supports BULK/LOGIN/REPORT -> REPORTS and PIPELINE -> LEGACY; top-level host matcher independently shows S0.0 POSSIBLE for existing SSLIP hostname while S0.1 OTHER proxy NO_HOST_MATCH. Static route-host overlap concern resolved. Authenticated effective E2E route/employee security acceptance still NOT_CERTIFIED | **No** |
 | 3 | Pin Git source, image digests and runtime configuration | **REVIEW** | Operator read-only Docker cp of running Reports /app/app.py returned Git blob 9c8958d025049dcc92f3af1cf077fd2664b09cf0, exactly historical 1d3139b source; current B12 source blob 50480c1edf3de661ef17ea7867bdac3c9fcd5938 differs. Exact installed source file attested; live memory not attested, B12 not deployed, build provenance and route remain open | **No** |
 | 4 | Preserve changed Caddyfile, .env, mounts and rollback image | **PENDING** | Protected rollback/mount inventory; no secret content | **No** |
-| 5 | Locate and validate B11.5/B12.5 QA base image | **REVIEW** | Stage 1H confirmed historical QA base image is present on selected daemon; exact immutable build/QA provenance and B12 compatibility remain unverified | **No** |
+| 5 | Locate and validate B11.5/B12.5 QA base image | **REVIEW** | Operator AWS immutable QA base image ID sha256:7a30a6339ca10e785bbfe60fa8e8e4e476c7cfed2644610bb9aadd9aa55710a7 FOUND with runtime USER=10001:10001 NONROOT, build-label source revision 97c9b37d19e65989552a9d87e0c9c5e471efc919. GitHub independently verified revision is U5J.28C merged PR #250; build label is self-declared, still need exact image build contract/attestation and B12 compatibility. Candidate image NOT_BUILT (expected, pending stage 6 forbidden). | **No** |
 | 6 | Build isolated Personal Browser candidate | **PENDING** | Pinned build and non-live image inspection | **No** |
 | 7 | Complete replacement compatibility tests | **PENDING** | Routes, mounts, sessions, report parity | **No** |
 | 8 | Verify central PG16 host and main/staging DB identities | **REVIEW** | Host PostgreSQL 16/main online and main/staging DB exist; application-to-host binding and complete schema still unverified | **No** |
@@ -319,6 +319,9 @@ New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in
 
 
 ## Consolidated current terminal evidence and anti-repetition register (2026-12-01 IST)
+
+- **Case 5 immutable base metadata:** Operator confirmed `BASE_IMAGE=FOUND`, exact immutable Docker image ID `sha256:7a30a6339ca10e785bbfe60fa8e8e4e476c7cfed2644610bb9aadd9aa55710a7`, `BASE_USER=NONROOT`, image source revision label `97c9b37d19e65989552a9d87e0c9c5e471efc919`, `B12_CANDIDATE=NOT_BUILT`. Independently fetched GitHub commit shows merge PR #250 U5J.28C Reports 403/SBI master QA, and associated Dockerfile has non-root user and source-revision label ARG; neither proves cryptographic build provenance. Current base ID and revision metadata do not require repeating. Stage 6 remains PENDING on hold; no build authorized.
+
 
 - **Operator Caddy top-level host-scope result:** S0.0 matcher types=`host`, expected SSLIP=`POSSIBLE`; S0.1 matcher types=`host`, expected SSLIP=`NO_HOST_MATCH`; both terminal. Together with ordered G1 topology, the extra OTHER proxy's top-level host matcher **excludes** the existing SSLIP hostname. This resolves this specific static cross-host routing concern and eliminates need to repeat Caddy host-scope checks unless routing changes. Actual authenticated route E2E still NOT_CERTIFIED. `ROUTING_CHANGES=NONE`, financial Apply LOCKED and production release BLOCKED.
 
