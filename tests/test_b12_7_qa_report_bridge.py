@@ -36,6 +36,36 @@ class ReadOnlyBridgeTests(TestCase):
         report = bridge.create_report("r31-stage1c", 3, "R31_STAGE1C_CATALOG_CHECK=COLLECTED", "a"*64)
         self.assertEqual(report["execution_status"], "FAILED")
 
+    def test_stage1d_catalog_metadata_allowlist(self):
+        rows = [
+            "R31_STAGE1D_DEPENDENCY_METADATA=COLLECTED",
+            "OWNER_PRIVATE_NAME=DO_NOT_LEAK",
+            "PGPASSWORD=DO_NOT_LEAK",
+            "RELATION_GRANTS=import_batches:SELECT=true:INSERT=false:UPDATE=false:DELETE=false",
+            "RELATION_GRANTS=payment_source_rows:SELECT=true:INSERT=false:UPDATE=false:DELETE=false",
+            "RELATION_GRANTS=payments:SELECT=true:INSERT=false:UPDATE=false:DELETE=false",
+            "RELATION_GRANTS=invoice_financial_summary:SELECT=true:INSERT=false:UPDATE=false:DELETE=false",
+            "RELATION_GRANTS=payment_financial_summary:SELECT=true:INSERT=false:UPDATE=false:DELETE=false",
+            "VIEW_OPTIONS=invoice_financial_summary:INVOKER=false:BARRIER=false",
+            "VIEW_OPTIONS=payment_financial_summary:INVOKER=false:BARRIER=false",
+            "POLICY_COUNT=import_batches:0",
+            "POLICY_COUNT=payment_source_rows:0",
+            "POLICY_COUNT=payments:0",
+            "SOURCE_FK_COUNT=2",
+            "TARGET_FK_COUNT=5",
+            "OWNER_MAPPING_NAME_CANDIDATES_COUNT=0",
+        ]
+        report=bridge.create_report("r31-stage1d",0,"\n".join(rows),"f"*64)
+        self.assertEqual(report["execution_status"],"DISCOVERY_PASS")
+        self.assertEqual(report["safe_evidence"]["policy_counts"]["payments"],0)
+        self.assertFalse(report["safe_evidence"]["access_grants"]["payments"]["insert"])
+        self.assertNotIn("DO_NOT_LEAK",bridge.json.dumps(report))
+        self.assertEqual(report["complete_stage_certification"],"NOT_GRANTED")
+
+    def test_stage1d_missing_catalog_entries_is_review_not_pass(self):
+        report=bridge.create_report("r31-stage1d",0,"R31_STAGE1D_DEPENDENCY_METADATA=COLLECTED","f"*64)
+        self.assertEqual(report["execution_status"],"REVIEW")
+
     def test_index_unknown_expression_not_transmitted(self):
         safe = bridge.extract_safe("SOURCE_SHA_INDEX_KEY=1:lower(private_customer_name)")
         self.assertEqual(safe["source_sha_index_keys"], [])
