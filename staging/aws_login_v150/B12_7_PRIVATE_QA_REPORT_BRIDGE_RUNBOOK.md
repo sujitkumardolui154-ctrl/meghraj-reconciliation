@@ -1,6 +1,6 @@
 # B12.7 — Private AWS QA reporting bridge (source candidate)
 
-**Status:** Code and offline tests prepared; **AWS installation / synthetic execution / GitHub private upload not performed**. Financial Apply LOCKED, Production Release BLOCKED.
+**Status (2026-11-30 IST):** Operator reported AWS **synthetic self-test PASS** (`B12_7_SELF_TEST=PASS`, `B12_7_RAW_OUTPUT_EXCLUSION=PASS`, `B12_7_PUBLISH_DEFAULT=DISABLED`, `B12_7_INITIAL_TEST_EXIT=0`). This is operator-run code evidence, not independently witnessed AWS execution. **Persistent installation, real read-only QA collection, private-repository setup and upload have NOT been performed**. Financial Apply LOCKED, Production Release BLOCKED.
 
 ## Critical privacy finding
 
@@ -89,13 +89,30 @@ This triggers the *exact* pinned R31 Stage 1C read-only catalog check. The wrapp
 
 - [ ] Repository public/private check confirmed; no real report sent to public repo.
 - [ ] Python syntax/isolated unit test pass.
-- [ ] AWS synthetic `self-test` passes without network/financial access.
+- [x] AWS synthetic `self-test` PASS reported by operator (`B12_7_INITIAL_TEST_EXIT=0`); no real QA collection occurred.
 - [ ] One local report generated from one vetted read-only stage (never uploads raw output).
 - [ ] Private repo owner and scoped token approved; token 0600 and not logged.
 - [ ] Verify GitHub REST rejects a public repo and uploads only to verified private repo.
 - [ ] Verify ChatGPT connector can read the actual private report after user request.
 - [ ] QA report metadata reviewed against actual AWS evidence; all 34 task statuses updated conservatively.
 - [ ] No finance Apply, database migrations, user-role changes, Caddy changes, live replacement or unattended scheduling.
+
+## Evidence — first AWS synthetic bridge self-test (2026-11-30 IST)
+
+Operator terminal report:
+
+```text
+B12_7_SELF_TEST=PASS
+B12_7_RAW_OUTPUT_EXCLUSION=PASS
+B12_7_PUBLISH_DEFAULT=DISABLED
+B12_7_FINANCIAL_APPLY=LOCKED
+B12_7_PRODUCTION_RELEASE=BLOCKED
+B12_7_INITIAL_TEST_EXIT=0
+```
+
+**Decision:** Step A `PASS` (synthetic internal safety check); Step B protected local installation `PENDING`; Step C real read-only report collection `PENDING`; Step D private reporting repo and approved publisher `BLOCKED_DESTINATION_NOT_CONFIGURED`. GitHub source repo is PUBLIC and cannot be used to store operational QA logs.
+
+**Next action:** Install the pinned, previously tested bridge into the operator's home directory (only if the file does not already exist, to avoid unreviewed overwrites), run `self-test` and `run --stage r31-stage1c` without publication. Do not paste private JSON content into ChatGPT. The bridge will print only concise status and store `latest.json` under protected local state.
 
 ## Limits
 
