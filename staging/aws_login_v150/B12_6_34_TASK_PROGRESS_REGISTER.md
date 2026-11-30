@@ -207,6 +207,14 @@ At the user's request, the 34-task register and future-response rule now use an 
 **Next single eligible gate:** `R31 Stage 1G` manual private effective-access security contract and two-user positive/negative acceptance design, requiring named DBA/security reviewers. No view alterations, role/privilege changes, financial writes, migration or release. Source-only QA is not a signoff.
 **Monitoring:** disabled by user's explicit instruction; this was a one-time manual report check.
 
+## R31 Stage 1G — source-boundary audit prepared (2026-12-01 IST)
+
+**Preparation only:** Pinned **source-only** Stage 1G audit `b12_7_r31_stage1g_report_boundary_source_audit.sh` (immutable script commit `5ea0b3e2c3b3af63c027bb916fd196c3c17171a9`) and private QA bridge stage allowlist; source audit tests added. Source was reviewed in GitHub, but AWS execution and isolated unit-test execution are NOT YET CONFIRMED. The assistant's isolated runtime could not resolve GitHub raw-file hostname, so no actual shell runtime PASS is claimed.
+**Scope:** two reviewed public source files are inspected through AST, reporting only viewer claim/UID forwarding/SOL argument indicators; it does not connect to PostgreSQL, Firebase or the deployed application and cannot establish effective financial row security. Actual deployed source parity, owner/SOL mapping, and two approved synthetic test users remain mandatory before Stage 1G security acceptance.
+**Private acceptance:** `qa-reports/reviews/r31-stage1g-effective-access-contract-20261201.md` (private GitHub). No raw view SQL, credentials, bank records, or employee identities published to the public register.
+**Task delta:** NONE. 34 tasks remain 9 REVIEW, 17 PENDING, 8 BLOCKED; PASS 0, QA_REUSED 0, FAILED 0, NOT_APPLICABLE 0. All tasks' **Can proceed to production? = No**.
+**Next single eligible action:** execute source-only Stage 1G after offline syntax/parser checks, publish only its sanitized private report, then perform authorized DBA/security effective access review. **Financial Apply LOCKED; production release BLOCKED; automatic monitor remains DISABLED.**
+
 ## Status vocabulary
 
 The mandatory three-column **Status | Meaning | Can proceed to production?** rules above are the authoritative vocabulary. Do not substitute abbreviated status labels for production approval.
