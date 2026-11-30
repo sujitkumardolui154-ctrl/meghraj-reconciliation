@@ -1,0 +1,79 @@
+name: R31 Stage4 Protected Workspace SQLite Snapshot — Source Only
+on:
+  push:
+    branches:
+      - feature/sbi-r31-workspace-sqlite-protected-snapshot-20261130
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace-snapshot-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate snapshot and existing read-only baseline source syntax
+        run: |
+          python3 -m py_compile \
+            staging/existing_preview_deployment/r31_workspace_sqlite_snapshot_guarded.py \
+            staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py
+      - name: Verify minimal original-UI code and 18+1 Dockerfile sources unchanged
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Synthetic SQLite online-backup mechanism self-check (NO AWS, NO personal data)
+        run: |
+          python3 - <<'PY'
+          import sqlite3, tempfile, sys
+          from pathlib import Path
+          from contextlib import closing
+          sys.path.insert(0,"staging/existing_preview_deployment")
+          from r31_workspace_sqlite_snapshot_guarded import ro_db, EXPECTED_SCHEMA
+          with tempfile.TemporaryDirectory() as d:
+              source=Path(d)/"original.sqlite3"
+              dest=Path(d)/"backup.sqlite3"
+              with closing(sqlite3.connect(source)) as conn:
+                  conn.execute("CREATE TABLE personal_items (item_id TEXT PRIMARY KEY, owner_uid TEXT,kind TEXT,title TEXT,body TEXT,priority TEXT,status TEXT,due_on TEXT,created_utc TEXT,updated_utc TEXT)")
+                  conn.execute("INSERT INTO personal_items VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     ("f"*32,"synthetic_owner","task","Synthetic test only","no personal data",
+                      "P1","pending","","2026-11-30","2026-11-30"))
+                  conn.commit()
+              with closing(ro_db(source)) as src, closing(sqlite3.connect(dest)) as dst:
+                  src.execute("PRAGMA query_only=ON")
+                  src.backup(dst,pages=128,sleep=0.01)
+                  dst.commit()
+              with closing(ro_db(dest)) as check:
+                  assert check.execute("PRAGMA quick_check").fetchall()==[("ok",)]
+                  names={x[1] for x in check.execute("PRAGMA table_info(personal_items)")}
+                  assert EXPECTED_SCHEMA.issubset(names)
+                  assert check.execute("SELECT COUNT(*) FROM personal_items").fetchone()[0]==1
+              print("R31_SQLITE_ONLINE_BACKUP_SYNTHETIC_TEST=PASS")
+          PY
+      - name: Confirm production safety contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('staging/existing_preview_deployment/r31_workspace_sqlite_snapshot_guarded.py').read_text()
+          for text in (
+              'AUTHORIZE_R31_PROTECTED_WORKSPACE_SQLITE_SNAPSHOT_ONLY',
+              'mode=ro',
+              'PRAGMA query_only=ON',
+              'PRAGMA quick_check',
+              'R31_WORKSPACE_SNAPSHOT_REFRESH_BEFORE_CUTOVER=REQUIRED',
+              'R31_WORKSPACE_SNAPSHOT_OFFSITE_RECOVERY=NOT_PROVIDED',
+              'R31_WORKSPACE_SNAPSHOT_DOCKER_CHANGES=NONE',
+              'FINANCIAL_APPLY=LOCKED',
+              'PRODUCTION_RELEASE=BLOCKED',
+          ):
+              assert text in s,text
+          for verb in ('run','stop','rename','rm','start','create','build','prune'):
+              assert '"/usr/bin/docker","'+verb+'"' not in s
+          print("R31_WORKSPACE_SNAPSHOT_NO_DOCKER_OR_FINANCIAL_WRITES=PASS")
+          PY
+          echo "R31_AWS_WORKSPACE_SNAPSHOT=NOT_EXECUTED_IN_CI"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
