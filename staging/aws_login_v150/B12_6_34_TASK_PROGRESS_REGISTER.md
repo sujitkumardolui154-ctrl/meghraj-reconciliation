@@ -120,6 +120,14 @@
 
 **Impact on core B12.6/R31 taskboard:** no task numbers change. Current 34-task counts remain PASS 0, QA_REUSED 0, PENDING 18, BLOCKED 8, REVIEW 8, FAILED 0, NOT_APPLICABLE 0.
 
+## B12.7 initial synthetic self-test — operator report (2026-11-30 IST)
+
+**Reported:** `B12_7_SELF_TEST=PASS`; `B12_7_RAW_OUTPUT_EXCLUSION=PASS`; `B12_7_PUBLISH_DEFAULT=DISABLED`; `B12_7_FINANCIAL_APPLY=LOCKED`; `B12_7_PRODUCTION_RELEASE=BLOCKED`; `B12_7_INITIAL_TEST_EXIT=0`.
+**Assessment:** B12.7 Step A (synthetic bridge safety test) PASS as operator evidence. Bridge persistent installation, actual R31 read-only report generation, private GitHub destination and report publication remain unverified/not performed. No source/bank transactions were inspected. Repository is PUBLIC: never upload operational QA JSON to it.
+**Impact on the existing 34-task financial/deployment register:** no status change; the synthetic bridge check alone does not certify any of those 34 tasks.
+**Counts:** PASS 0, QA_REUSED 0, PENDING 18, BLOCKED 8, REVIEW 8, FAILED 0, NOT_APPLICABLE 0 (TOTAL 34).
+**Next eligible B12.7 action:** protected local installation of the pinned bridge and one allowed read-only `r31-stage1c` collection with publishing disabled. Separate private destination approval is needed before ChatGPT can fetch reports directly from GitHub.
+
 ## Status vocabulary
 
 - **BLOCKED:** Blocked by prerequisite or approval.
