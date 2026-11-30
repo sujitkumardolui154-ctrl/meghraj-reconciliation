@@ -44,6 +44,9 @@
 
 - **16.55 (administrator browser authentication):** User opened the existing HTTPS `/auth/me` route while signed in and received an authenticated identity JSON with `administrator=true`. **ADMIN_SESSION=PASS**. This is *not* one of the required two non-administrator test accounts; **TWO_NONADMIN_SESSIONS=PENDING**, **FIREBASE_TO_PG_E2E=PENDING**. Email and display name intentionally omitted from this archive.
 
+
+- **16.56 (first non-administrator browser authentication):** Operator opened the existing HTTPS `/auth/me` endpoint while logged in as a non-administrator and received an authenticated JSON response with `administrator=false`. **NONADMIN_TEST_USER_1_SESSION=PASS**. No email or UID archived. **NONADMIN_TEST_USER_2_SESSION=PENDING_CONFIRMATION**; **TWO_DISTINCT_NONADMIN_FIREBASE_TO_PG_E2E=PENDING**. Browser session validation alone does not prove PostgreSQL RLS enforcement through the app.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
