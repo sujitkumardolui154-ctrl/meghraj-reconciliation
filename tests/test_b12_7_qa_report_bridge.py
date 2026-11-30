@@ -36,6 +36,40 @@ class ReadOnlyBridgeTests(TestCase):
         report = bridge.create_report("r31-stage1c", 3, "R31_STAGE1C_CATALOG_CHECK=COLLECTED", "a"*64)
         self.assertEqual(report["execution_status"], "FAILED")
 
+    def test_stage1f_safe_lexical_view_hints(self):
+        output = "\n".join([
+            "CURRENT_DATABASE=sbi_reconciliation_main",
+            "PG_MAJOR=16",
+            "VIEW_SCOPE_HINTS=invoice_financial_summary:WHERE=false:OWNER=false:TENANT=false:SOL_BRANCH=true:FIREBASE=false:SESSION=false",
+            "VIEW_SCOPE_HINTS=payment_financial_summary:WHERE=true:OWNER=true:TENANT=false:SOL_BRANCH=true:FIREBASE=false:SESSION=true",
+            "R31_STAGE1F_LEXICAL_HINTS=COLLECTED",
+            "R31_STAGE1F_SECURITY_CONTRACT=MANUAL_REVIEW_REQUIRED",
+            "R31_STAGE1F_VIEW_DEFINITIONS_DISCLOSED=NO",
+            "PRIVATE_VIEW_SQL=DO_NOT_LEAK",
+            "AWS_SECRET_ACCESS_KEY=DO_NOT_LEAK",
+        ])
+        report=bridge.create_report("r31-stage1f",0,output,"a"*64)
+        self.assertEqual(report["execution_status"],"DISCOVERY_PASS")
+        self.assertEqual(len(report["safe_evidence"]["view_scope_hints"]),2)
+        self.assertFalse(report["safe_evidence"]["view_scope_hints"]["invoice_financial_summary"]["owner_token"])
+        self.assertTrue(report["safe_evidence"]["view_scope_hints"]["payment_financial_summary"]["session_token"])
+        self.assertNotIn("DO_NOT_LEAK",bridge.json.dumps(report))
+        self.assertNotIn("PRIVATE_VIEW_SQL",bridge.json.dumps(report))
+        self.assertEqual(report["complete_stage_certification"],"NOT_GRANTED")
+
+    def test_stage1f_incomplete_or_unapproved_safety_signal(self):
+        output="R31_STAGE1F_LEXICAL_HINTS=COLLECTED"
+        self.assertEqual(bridge.create_report("r31-stage1f",0,output,"a"*64)["execution_status"],"REVIEW")
+        valid = "\n".join([
+            "VIEW_SCOPE_HINTS=invoice_financial_summary:WHERE=true:OWNER=false:TENANT=false:SOL_BRANCH=false:FIREBASE=false:SESSION=false",
+            "VIEW_SCOPE_HINTS=payment_financial_summary:WHERE=true:OWNER=false:TENANT=false:SOL_BRANCH=false:FIREBASE=false:SESSION=false",
+            "R31_STAGE1F_LEXICAL_HINTS=COLLECTED",
+            "R31_STAGE1F_SECURITY_CONTRACT=MANUAL_REVIEW_REQUIRED",
+            "R31_STAGE1F_VIEW_DEFINITIONS_DISCLOSED=YES",
+        ])
+        self.assertEqual(bridge.create_report("r31-stage1f",0,valid,"a"*64)["execution_status"],"REVIEW")
+        self.assertEqual(bridge.create_report("r31-stage1f",5,valid,"a"*64)["execution_status"],"FAILED")
+
     def test_stage1e_view_security_dependency_allowlist(self):
         rows = [
             "CURRENT_DATABASE=sbi_reconciliation_main",
