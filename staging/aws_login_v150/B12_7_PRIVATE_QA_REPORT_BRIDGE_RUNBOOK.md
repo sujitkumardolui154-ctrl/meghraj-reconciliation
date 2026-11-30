@@ -241,6 +241,18 @@ Verified differential: U5J.28C 17/19 selected files SHA-identical to B12 source,
 
 **Production locks:** Financial Apply LOCKED; production release BLOCKED; migration NOT_AUTHORIZED; automatic QA monitor DISABLED. Update all 34 tasks only after real evidence review. Current status: 21 REVIEW, 5 PENDING, 8 BLOCKED. Every task's production eligibility remains No.
 
+## R31 Stage 1H AWS PASS, Stage 1I source comparison, Stage 1J prepared (2026-12-01 IST)
+
+Stage 1H **real AWS** sanitized private QA report `r31-stage1h`, `e95005f467cd85ff58cb4220` (2026-11-30T19:11:09 UTC), process exit 0, metadata discovery PASS, full certification NOT_GRANTED. Private archive `qa-reports/archive/2026-12-01-r31-stage1h-e95005f467cd85ff58cb4220.json`. Historical Reports image ID/source label matched, Reports/Caddy running, QA base FOUND, nonprivileged/nonroot, shared network YES, public port NO, **ReadonlyRootfs NO**. This does NOT certify actually loaded application bytes or tenant isolation.
+
+Stage 1I **completed GitHub-only source review:** exact previous label revision `1d3139b32949a9bb83ee2191858a12275220ca3b` against B12 current source: `staging/aws_login_v150/app.py` changed; `readonly_reports_gateway.py`, `bulk_reports.py`, `dashboard_source/production_gateway.py`, `sbi_report_access.py`, `dashboard_sessions.py`, `backend_source/report_api.py` unchanged. The historical AWS `app.py` is a different report architecture from the separately reviewed `production_gateway.py` in Stage 1G; do **not** assume Stage 1G gateway forwarding happens in AWS production until actual route checked. Private detailed review: `qa-reports/reviews/r31-stage1h-actual-runtime-and-stage1i-source-comparison-20261201.md`.
+
+**Stage 1J next runtime action:** pinned read-only `b12_7_r31_stage1j_entrypoint_readonly.sh` at commit `6e4bb4035ec916206114cdfa52c2ac61d2d42f96`. It inspects **only** Docker container/image entrypoint command metadata, printing fixed classes, never command arguments, credentials, labels, mounts or raw config. Bridge stage `r31-stage1j` allowlisted; all required fields needed to claim metadata `DISCOVERY_PASS`, still `complete_stage_certification=NOT_GRANTED`. Synthetic Docker classifier and private-report unit tests passed in GitHub Actions [run 46492908724](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/46492908724), source commit `e81bbc3a14b3d0f9dc1b3366dd4113423b4706e5`; actual AWS Stage 1J **not run yet**.
+
+**Private Stage 1J review checklist:** `qa-reports/reviews/r31-stage1j-docker-entrypoint-acceptance-20261201.md` in private QA repo. No Docker exec/cp, Caddy/route changes, financial SQL operations, Firebase claim updates or release.
+
+**Taskboard unchanged:** REVIEW 21 / PENDING 5 / BLOCKED 8 / PASS 0 / QA_REUSED 0. Financial Apply LOCKED; Production Release BLOCKED; automatic QA monitor DISABLED.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
