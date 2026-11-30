@@ -128,6 +128,18 @@
 **Counts:** PASS 0, QA_REUSED 0, PENDING 18, BLOCKED 8, REVIEW 8, FAILED 0, NOT_APPLICABLE 0 (TOTAL 34).
 **Next eligible B12.7 action:** protected local installation of the pinned bridge and one allowed read-only `r31-stage1c` collection with publishing disabled. Separate private destination approval is needed before ChatGPT can fetch reports directly from GitHub.
 
+## B12.7 protected local R31 Stage 1C collection — operator report (2026-11-30 IST)
+
+**Output:** `B12_7_STAGE=r31-stage1c`; `B12_7_PROCESS_EXIT=0`; `B12_7_EXECUTION_STATUS=DISCOVERY_PASS`; `B12_7_LOCAL_REPORT_SAVED=YES`; `B12_7_PRIVATE_REPORT_PUBLISHED=NO`; `B12_7_LOCAL_COLLECTION_EXIT=0`. The local bridge installation and read-only stage invocation passed; the JSON report is only on AWS and was not independently inspected via the connected apps.
+
+**R31 evidence limitation:** The result labels do not include actual owner columns, RLS flags, SHA-index columns or signed contract. Hence task #9 remains REVIEW, and no further reconciliation task is promoted.
+
+**Private publishing:** No private GitHub repo connected. AWS private-backup S3 bucket metadata was reviewed through read-only AWS APIs; backup bucket must not be repurposed without owner approval, dedicated prefix restrictions and a separate reviewed publisher. No QA report was uploaded.
+
+**Delta on 34-task register:** NONE. **Counts:** PASS 0; QA_REUSED 0; PENDING 18; BLOCKED 8; REVIEW 8; FAILED 0; NOT_APPLICABLE 0. **TOTAL 34.**
+
+**Next B12.7 action:** obtain approval for a private QA reporting destination and verify ChatGPT connector access, then enable reviewed sanitized publishing. Do not upload to the public repository.
+
 ## Status vocabulary
 
 - **BLOCKED:** Blocked by prerequisite or approval.
