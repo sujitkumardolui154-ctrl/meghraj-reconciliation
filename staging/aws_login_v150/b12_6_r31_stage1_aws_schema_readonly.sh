@@ -25,19 +25,19 @@ result=$(sudo -n -u postgres psql -X -w -A -t -q -v ON_ERROR_STOP=1 \
 BEGIN TRANSACTION READ ONLY;
 SELECT 'DB_CURRENT=' || current_database();
 SELECT 'PG_VERSION_MAJOR=' || current_setting('server_version_num')::int / 10000;
-SELECT 'REPORT_ROLE_PRESENT=' || EXISTS (
+SELECT 'REPORT_ROLE_PRESENT=' || CASE WHEN EXISTS (
   SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='sbi_pr129_report_login'
-);
+) THEN 'YES' ELSE 'NO' END;
 SELECT 'REPORT_ROLE_LOGIN=' || COALESCE((
   SELECT rolcanlogin::text FROM pg_catalog.pg_roles
   WHERE rolname='sbi_pr129_report_login'
 ),'UNKNOWN');
 SELECT 'REPORT_ROLE_SUPERUSER=' || COALESCE((
-  SELECT rolsuper::text FROM pg_catalog.pg_roles
+  SELECT CASE WHEN rolsuper THEN 'YES' ELSE 'NO' END FROM pg_catalog.pg_roles
   WHERE rolname='sbi_pr129_report_login'
 ),'UNKNOWN');
 SELECT 'REPORT_ROLE_BYPASSRLS=' || COALESCE((
-  SELECT rolbypassrls::text FROM pg_catalog.pg_roles
+  SELECT CASE WHEN rolbypassrls THEN 'YES' ELSE 'NO' END FROM pg_catalog.pg_roles
   WHERE rolname='sbi_pr129_report_login'
 ),'UNKNOWN');
 SELECT 'INVOICE_SUMMARY_PRESENT=' || EXISTS (
@@ -97,9 +97,9 @@ bypass=$(printf '%s\n' "$result" | grep '^REPORT_ROLE_BYPASSRLS=' | head -1 | cu
 
 if [ "$db" != "sbi_reconciliation_main" ] ||
    [ "$major" != "16" ] ||
-   [ "$role" != "true" ] ||
-   [ "$super" != "false" ] ||
-   [ "$bypass" != "false" ]; then
+   [ "$role" != "YES" ] ||
+   [ "$super" != "NO" ] ||
+   [ "$bypass" != "NO" ]; then
   echo "R31_STAGE1=BLOCKED_DATABASE_OR_ROLE_IDENTITY_MISMATCH"
   exit 2
 fi
