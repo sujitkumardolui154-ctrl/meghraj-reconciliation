@@ -275,6 +275,14 @@ The stage reads fixed Docker `info`/`container inspect`/`image inspect` metadata
 **Private reviewer acceptance checklist:** `qa-reports/reviews/r31-stage1j-docker-entrypoint-acceptance-20261201.md`. Next check must distinguish original `app:app` from B12 `b12_personal_browser_entrypoint:app` and separate `production_gateway:app`, while noting that Docker entrypoint name alone cannot attest loaded module bytes or active Caddy route.
 **Delta:** NONE — statuses remain REVIEW=21, PENDING=5, BLOCKED=8; PASS=0, QA_REUSED=0, FAILED=0, NOT_APPLICABLE=0; 34 total; all production No. Financial Apply LOCKED; production release BLOCKED; automatic monitor DISABLED.
 
+## R31 Stage 1J — operator diagnostic rerun PASS 18/18 (2026-12-01 IST)
+
+New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in 0.327s`, `OK`, `R31_STAGE1J_TEST_EXIT=0`. The source was re-downloaded at pinned bridge bundle commit `fa5cb90faf99a1400514bdf9a9e01c300c39d197`; this verifies the **offline synthetic preflight** of the Stage 1J code on the user's terminal. Earlier operator summary `Ran 18 tests in 0.140s; FAILED (failures=1)` remains recorded; traceback/root cause not provided, not assumed fixed. GitHub CI [run 46492908724](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/46492908724) also passed.
+
+**Latest private Stage 1J report:** NOT_FOUND when last checked; private QA latest still `r31-stage1h` run `e95005f467cd85ff58cb4220`. No live Docker entrypoint inspection has been accepted. **Next single eligible action:** run `r31-stage1j` through pinned B12.7 private-report bridge, checking exact Reports Docker runtime/image Entrypoint class without printing raw process arguments or secrets; then review newly published private report. The script/bridge never certifies live loaded module bytes, financial access, SOL isolation, Caddy routing or security signoff.
+
+**Task delta:** NONE. REVIEW=21, PENDING=5, BLOCKED=8, PASS=0, QA_REUSED=0, FAILED=0, NOT_APPLICABLE=0; every one of 34 tasks `Can proceed to production?=No`. `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`; `AUTOMATIC_QA_MONITOR=DISABLED`.
+
 ## Status vocabulary
 
 The mandatory three-column **Status | Meaning | Can proceed to production?** rules above are the authoritative vocabulary. Do not substitute abbreviated status labels for production approval.
