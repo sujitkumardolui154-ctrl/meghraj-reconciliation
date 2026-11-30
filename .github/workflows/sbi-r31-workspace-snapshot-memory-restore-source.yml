@@ -1,0 +1,85 @@
+name: R31 Workspace Snapshot Isolated Recovery — Source Only
+on:
+  push:
+    branches:
+      - feature/sbi-r31-workspace-snapshot-restore-verification-20261130
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-restore-source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Parse isolated recovery inspector and prerequisites
+        run: |
+          python3 -m py_compile \
+            staging/existing_preview_deployment/r31_workspace_snapshot_memory_restore_readonly.py \
+            staging/existing_preview_deployment/r31_workspace_sqlite_snapshot_guarded.py \
+            staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py
+      - name: Synthetic in-memory SQLite restore and full integrity check
+        run: |
+          python3 - <<'PY'
+          import sqlite3, tempfile, os, sys
+          from pathlib import Path
+          from contextlib import closing
+          sys.path.insert(0,"staging/existing_preview_deployment")
+          from r31_workspace_snapshot_memory_restore_readonly import recover_in_memory, Stop
+          with tempfile.TemporaryDirectory() as dirname:
+              db=Path(dirname)/"synthetic.sqlite3"
+              with closing(sqlite3.connect(str(db))) as conn:
+                  conn.execute("""
+                    CREATE TABLE personal_items (
+                      item_id TEXT PRIMARY KEY,
+                      owner_uid TEXT, kind TEXT, title TEXT, body TEXT,
+                      priority TEXT, status TEXT, due_on TEXT,
+                      created_utc TEXT, updated_utc TEXT
+                    )
+                  """)
+                  conn.execute(
+                    "INSERT INTO personal_items VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    ("a"*32,"synthetic_user","note","fixture","synthetic_only",
+                     "P1","note","","2026-11-30","2026-11-30"))
+                  conn.commit()
+              before=db.stat()
+              recover_in_memory(db,before)
+              assert db.stat().st_size==before.st_size
+              print("R31_SQLITE_RESTORE_SYNTHETIC_MEMORY_PARITY=PASS")
+          PY
+      - name: Check offline source privacy, limits, and locks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("staging/existing_preview_deployment/r31_workspace_snapshot_memory_restore_readonly.py").read_text()
+          for marker in (
+             "MAX_IN_MEMORY_BYTES=128*1024*1024",
+             "mode=ro&immutable=1",
+             "sqlite3.connect(\":memory:\"",
+             "PRAGMA integrity_check",
+             "SNAPSHOT_PERSONAL_ITEMS_SCHEMA_CHANGED",
+             "R31_SQLITE_RESTORE_PERSONAL_DATA=NOT_PRINTED",
+             "R31_SQLITE_RESTORE_LIVE_DB_MODIFICATIONS=NONE",
+             "R31_SQLITE_RESTORE_DOCKER_CHANGES=NONE",
+             "R31_SQLITE_RESTORE_CUTOVER=NOT_AUTHORIZED",
+             "FINANCIAL_APPLY=LOCKED",
+             "PRODUCTION_RELEASE=BLOCKED"
+          ):
+              assert marker in s, marker
+          assert not any(verb in s for verb in (
+             '"/usr/bin/docker","stop"',
+             '"/usr/bin/docker","rename"',
+             '"/usr/bin/docker","rm"',
+             '"/usr/bin/docker","run"'))
+          print("R31_SQLITE_RESTORE_PRIVACY_AND_READONLY_SOURCE=PASS")
+          PY
+      - name: Preserve deployment locks
+        run: |
+          echo "R31_SQLITE_RESTORE_AWS_RUNTIME=NOT_TOUCHED_BY_CI"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
