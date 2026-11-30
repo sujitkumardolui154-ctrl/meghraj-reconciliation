@@ -66,6 +66,9 @@
 
 - **16.59U (post-network-change integrity):** Operator terminal reported `DATABASE_AND_RLS_INTEGRITY=PASS`, `OWNER_A_ISOLATION=PASS`, `OWNER_B_ISOLATION=PASS`, `TEST_EXIT=0`, `STAGE16_59U=PASS`. This rechecks disposable database owner mappings and 4 forced-RLS tables after Docker network recovery under **simulated PostgreSQL role sessions**. `REAL_FIREBASE_E2E=PENDING`; no live application or main/staging database writes. `FINANCIAL_APPLY=LOCKED` and `PRODUCTION_RELEASE=BLOCKED`.
 
+
+- **16.60A (isolated Firebase outbound network creation):** Operator terminal reported `DATABASE_NETWORK_PREFLIGHT=PASS`, `FIREBASE_EGRESS_NETWORK=READY`, `DATABASE_NETWORK=ISOLATED`, `STAGE16_60A=PASS`, `APPLICATION_CONTAINER_CREATED=NO`, `PUBLIC_PORTS_ADDED=NONE`, `EXISTING_CONTAINERS_MODIFIED=NONE`. **The second Docker network exists but no isolated application has been attached or started at this stage.** External Firebase authentication, isolated route integration, and signed session→PostgreSQL E2E still pending. `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
