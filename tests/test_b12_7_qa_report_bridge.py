@@ -39,6 +39,65 @@ class ReadOnlyBridgeTests(TestCase):
         report = bridge.create_report("r31-stage1c", 3, "R31_STAGE1C_CATALOG_CHECK=COLLECTED", "a"*64)
         self.assertEqual(report["execution_status"], "FAILED")
 
+    def test_batch_a_safe_caddy_route_and_mount_inventory_mock(self):
+        """The consolidated Batch A check never discloses raw Caddyfile or mount paths."""
+        script = (Path(__file__).resolve().parents[1] /
+                  "staging/aws_login_v150/b12_6_batch_a_route_rollback_readonly.sh")
+        fake = '''#!/usr/bin/env python3
+import json, os, sys
+a=sys.argv[1:]
+image="sha256:baec5c4ef73e3fa38b78e610e1c8dff0550483799f909f0da0ffb0245d0ef02f"
+if a[:1]==["info"]:
+    print("test-docker")
+elif a[:2]==["container","inspect"]:
+    if a[2]=="sbi-reports-main-6d320a1d0368":
+        obj={"State":{"Running":True},"Image":image,
+             "Mounts":[{"RW":False,"Type":"bind","Destination":"/app/data","Source":"/private/do-not-print"}]}
+    elif a[2]=="aws_lightsail-caddy-1":
+        obj={"State":{"Running":True},
+             "Mounts":[{"RW":False,"Type":"bind","Destination":"/etc/caddy/Caddyfile",
+                        "Source":os.environ["SBI_TEST_CADDY_SOURCE"]},
+                       {"RW":True,"Type":"volume","Destination":"/data","Source":"/private/token"},
+                       {"RW":True,"Type":"volume","Destination":"/config","Source":"/private/secret"}]}
+    else:
+        sys.exit(1)
+    print(json.dumps([obj]))
+elif a[:2]==["image","inspect"]:
+    print(json.dumps([{"Id":a[2]}]))
+else:
+    sys.exit(1)
+'''
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            cfg = base / "Caddyfile"
+            cfg.write_text(
+                "sbi-preview.13-232-241-221.sslip.io {\\n"
+                "  reverse_proxy sbi-reports-main-6d320a1d0368:8080\\n"
+                "  reverse_proxy /pipeline/* sbi-preview:8080\\n"
+                "  header X-PRIVATE-SECRET never-print-me\\n"
+                "}\\n"
+            )
+            binary = base / "docker"
+            binary.write_text(fake)
+            binary.chmod(0o700)
+            env = dict(os.environ,
+                       PATH=td+os.pathsep+os.environ.get("PATH",""),
+                       SBI_TEST_CADDY_SOURCE=str(cfg))
+            syntax = subprocess.run(["bash","-n",str(script)],
+                                    capture_output=True,text=True)
+            self.assertEqual(syntax.returncode,0,syntax.stderr)
+            proc = subprocess.run(["bash",str(script)],env=env,
+                                  capture_output=True,text=True,timeout=30)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            self.assertIn("B12_BATCH_A_CADDYFILE_READONLY_DISCOVERY=YES",proc.stdout)
+            self.assertIn("B12_BATCH_A_REPORTS_UPSTREAM_TOKEN=YES",proc.stdout)
+            self.assertIn("B12_BATCH_A_CADDY_MOUNT_COUNT=3",proc.stdout)
+            self.assertIn("B12_BATCH_A_ROLLBACK_IMAGE_PRESENT=YES",proc.stdout)
+            self.assertIn("B12_BATCH_A_EFFECTIVE_ROUTE_CERTIFICATION=NOT_GRANTED",proc.stdout)
+            self.assertNotIn("never-print-me",proc.stdout+proc.stderr)
+            self.assertNotIn("do-not-print",proc.stdout+proc.stderr)
+            self.assertNotIn(str(cfg),proc.stdout+proc.stderr)
+
     def test_stage1j_sanitized_entrypoint_report(self):
         lines = [
             "R31_STAGE1J_ENTRYPOINT_METADATA=COLLECTED",
