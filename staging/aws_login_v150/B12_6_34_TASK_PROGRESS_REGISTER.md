@@ -140,6 +140,12 @@
 
 **Next B12.7 action:** obtain approval for a private QA reporting destination and verify ChatGPT connector access, then enable reviewed sanitized publishing. Do not upload to the public repository.
 
+## B12.7-D — Private GitHub connector synthetic test accepted (2026-11-30 IST)
+
+**Source:** GitHub connector `get_repo` confirms `sujitkumardolui154-ctrl/sbi-qa-report-private` visibility PRIVATE. Created and fetched `qa-reports/synthetic-connectivity-check.json` on private `main` (commit `c621ecf046d8d014a3ff2a49e3fe8016fb46b753`). The file is explicitly `synthetic=true`, `real_aws_qa_report=false` and is **not** the operational `qa-reports/latest.json`.
+**Next gate:** AWS bridge publisher requires explicit short-lived fine-grained token for that one private repository, stored mode 0600 on AWS; no token has been generated/stored or real report published by this action.
+**Core 34 task delta:** NONE. Source/DB schema #9 remains REVIEW, pending actual catalog metadata and approved contract. **Counts:** PASS 0; QA_REUSED 0; REVIEW 8; PENDING 18; BLOCKED 8; FAILED 0; NOT_APPLICABLE 0; TOTAL 34.
+
 ## Status vocabulary
 
 - **BLOCKED:** Blocked by prerequisite or approval.
