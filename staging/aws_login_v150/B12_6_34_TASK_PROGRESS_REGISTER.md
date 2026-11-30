@@ -110,6 +110,16 @@
 - B12.8 hybrid SSM remote commands can run as root on Linux; grant SendCommand only to approved operator, custom restricted document and exact managed-node identity. Unattended financial Apply, schema migration and release remain blocked.
 - **All existing 34 task statuses are unchanged** by B12.8 documentation/read-only AWS inventory. The R31 schema and private QA bridge remain separate outstanding work.
 
+## B12.8.2 — SSM Agent preflight report (2026-11-30 IST)
+
+**Operator output:** `B12_8_PREFLIGHT_EXIT=0`, Ubuntu 24.04 x86_64, Snap SSM Agent installed and active, DEB package absent, default registration file locations not found, `AWS_SSM_DNS=PASS`, `AWS_SSMMESSAGES_DNS=PASS`, noninteractive sudo available. The stage's local discovery test PASSED; it did not perform any IAM, activation, registration, agent or remote-command changes.
+
+**Independent AWS plugin read-only verification:** `SSM_MANAGED_NODES=0`, `HYBRID_ACTIVATIONS=0`, no SSM-trusted hybrid agent role; plugin caller is root. SSM remote execution still BLOCKED; do not reinstall Snap or enable generic remote commands through root.
+
+**B12.8 next gate:** independent security/administrator approval for dedicated hybrid service role `SBI-B128-SSM-HybridAgent` and `AmazonSSMManagedInstanceCore` (candidate trust JSON added), then separately activation/registration and restricted operator IAM. No role was created here.
+
+**Impact on core B12.6/R31 taskboard:** no task numbers change. Current 34-task counts remain PASS 0, QA_REUSED 0, PENDING 18, BLOCKED 8, REVIEW 8, FAILED 0, NOT_APPLICABLE 0.
+
 ## Status vocabulary
 
 - **BLOCKED:** Blocked by prerequisite or approval.
