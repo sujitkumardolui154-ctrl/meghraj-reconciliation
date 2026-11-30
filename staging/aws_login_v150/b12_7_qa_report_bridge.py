@@ -37,10 +37,11 @@ STAGES = {
     "r31-stage1e": ("b12_7_r31_stage1e_view_dependency_readonly.sh", "R31_STAGE1E_DEPENDENCY_METADATA", "COLLECTED", [9, 10, 12, 15]),
     "r31-stage1f": ("b12_7_r31_stage1f_view_scope_hints_readonly.sh", "R31_STAGE1F_LEXICAL_HINTS", "COLLECTED", [9, 10, 12, 15, 18]),
     "r31-stage1g": ("b12_7_r31_stage1g_report_boundary_source_audit.sh", "R31_STAGE1G_PINNED_SOURCE_REVIEW", "COLLECTED", [9, 10, 12, 18]),
+    "r31-stage1h": ("b12_7_r31_stage1h_runtime_provenance_readonly.sh", "R31_STAGE1H_METADATA", "COLLECTED", [1, 2, 3, 5, 12, 24, 30, 31]),
     "combined": ("b12_6_r31_combined_readonly_gate.sh", "COMBINED_READONLY_DISCOVERY", "PASS", [1, 2, 5, 8, 9, 10, 14, 30]),
 }
 # The combined stage is pinned at its last-reviewed commit, not SOURCE_COMMIT.
-PINNED_OVERRIDES = {"combined": "87651bb26e343f30a8c687fd7271f3db6e78641c", "r31-stage1d": "920336aaefdc5727b8f801e63d114129dc0c66a3", "r31-stage1e": "a6c90846ee57af0713a13e1d2d77694f7d84609c", "r31-stage1f": "dce7ba0fe683c0a8738652cefe69589654242ad9", "r31-stage1g": "5ea0b3e2c3b3af63c027bb916fd196c3c17171a9"}
+PINNED_OVERRIDES = {"combined": "87651bb26e343f30a8c687fd7271f3db6e78641c", "r31-stage1d": "920336aaefdc5727b8f801e63d114129dc0c66a3", "r31-stage1e": "a6c90846ee57af0713a13e1d2d77694f7d84609c", "r31-stage1f": "dce7ba0fe683c0a8738652cefe69589654242ad9", "r31-stage1g": "5ea0b3e2c3b3af63c027bb916fd196c3c17171a9", "r31-stage1h": "360b6c66754422924a68f77c409490c81004e61b"}
 SAFE_SIGNALS = {
     "RUNTIME_INVENTORY": {"FOUND", "INCOMPLETE"},
     "LOGIN_HTTP": {"200", "401", "403", "404", "500", "503", "000"},
@@ -78,6 +79,21 @@ SAFE_SIGNALS = {
     "R31_STAGE1G_EFFECTIVE_TENANT_ISOLATION": {"UNVERIFIED"},
     "R31_STAGE1G_DEPLOYED_SOURCE_PARITY": {"NOT_TESTED"},
     "R31_STAGE1G_SECURITY_CONTRACT": {"REVIEW_REQUIRED"},
+    "R31_STAGE1H_METADATA": {"COLLECTED"},
+    "R31_STAGE1H_REPORTS_RUNNING": {"YES", "NO"},
+    "R31_STAGE1H_CADDY_RUNNING": {"YES", "NO"},
+    "R31_STAGE1H_IMAGE_ID_PROVENANCE": {"HISTORICAL_MATCH", "DIFFERENT", "UNVERIFIED"},
+    "R31_STAGE1H_SOURCE_REVISION_PROVENANCE": {"HISTORICAL_MATCH", "DIFFERENT", "MISSING", "CONFLICT"},
+    "R31_STAGE1H_QA_BASE_IMAGE": {"FOUND", "MISSING"},
+    "R31_STAGE1H_SHARED_DOCKER_NETWORK": {"YES", "NO"},
+    "R31_STAGE1H_REPORTS_PUBLIC_PORT": {"YES", "NO"},
+    "R31_STAGE1H_REPORTS_READONLY_FS": {"YES", "NO"},
+    "R31_STAGE1H_REPORTS_PRIVILEGED": {"YES", "NO"},
+    "R31_STAGE1H_RUNTIME_USER": {"HISTORICAL_NONROOT_MATCH", "OTHER_OR_MISSING"},
+    "R31_STAGE1H_DEPLOYED_SOURCE_PARITY": {"NOT_CERTIFIED"},
+    "R31_STAGE1H_BACKEND_IDENTITY_PROPAGATION": {"NOT_TESTED"},
+    "R31_STAGE1H_EFFECTIVE_TENANT_ISOLATION": {"NOT_TESTED"},
+    "R31_STAGE1H_SECURITY_CONTRACT": {"REVIEW_REQUIRED"},
     "READER_SCHEMA_USAGE": {"true", "false"},
     "COMBINED_READONLY_DISCOVERY": {"PASS"},
     "R31_STAGE1_FULL_SCHEMA_CERTIFICATION": {"REVIEW_REQUIRED"},
@@ -235,6 +251,21 @@ def create_report(stage: str, exit_code: int, raw: str, source_digest: str) -> d
                     and safe["signals"].get("R31_STAGE1G_DEPLOYED_SOURCE_PARITY") == "NOT_TESTED"
                     and safe["signals"].get("R31_STAGE1G_SECURITY_CONTRACT") == "REVIEW_REQUIRED")
         expected_seen = expected_seen and required
+    if stage == "r31-stage1h":
+        needed = {
+            "R31_STAGE1H_REPORTS_RUNNING", "R31_STAGE1H_CADDY_RUNNING",
+            "R31_STAGE1H_IMAGE_ID_PROVENANCE", "R31_STAGE1H_SOURCE_REVISION_PROVENANCE",
+            "R31_STAGE1H_QA_BASE_IMAGE", "R31_STAGE1H_SHARED_DOCKER_NETWORK",
+            "R31_STAGE1H_REPORTS_PUBLIC_PORT", "R31_STAGE1H_REPORTS_READONLY_FS",
+            "R31_STAGE1H_REPORTS_PRIVILEGED", "R31_STAGE1H_RUNTIME_USER",
+            "R31_STAGE1H_DEPLOYED_SOURCE_PARITY", "R31_STAGE1H_BACKEND_IDENTITY_PROPAGATION",
+            "R31_STAGE1H_EFFECTIVE_TENANT_ISOLATION", "R31_STAGE1H_SECURITY_CONTRACT",
+        }
+        expected_seen = (expected_seen and all(x in safe["signals"] for x in needed)
+                         and safe["signals"].get("R31_STAGE1H_REPORTS_RUNNING") == "YES"
+                         and safe["signals"].get("R31_STAGE1H_CADDY_RUNNING") == "YES"
+                         and safe["signals"].get("R31_STAGE1H_DEPLOYED_SOURCE_PARITY") == "NOT_CERTIFIED"
+                         and safe["signals"].get("R31_STAGE1H_SECURITY_CONTRACT") == "REVIEW_REQUIRED")
     result = "FAILED" if exit_code != 0 else ("DISCOVERY_PASS" if expected_seen else "REVIEW")
     return {
         "schema_version": 1,
