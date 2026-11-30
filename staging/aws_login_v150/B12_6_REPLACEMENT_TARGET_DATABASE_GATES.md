@@ -68,6 +68,14 @@ The script downloads every child script from one pinned SHA to a temporary prote
 
 After the operator shares the combined output, refresh **all 34 task statuses** and choose the next eligible stage (typically compare observed schema with approved contract). Missing or contradictory evidence blocks advancement. Do not build an image, migrate the database, enable financial Apply or switch the SSLIP route on the basis of this combined test.
 
+## After the combined pass — R31 Stage 1B
+
+Operator terminal decision reported `COMBINED_READONLY_DISCOVERY=PASS`, `R31_STAGE1_FULL_SCHEMA_CERTIFICATION=REVIEW_REQUIRED`, historical QA reused `0`, and `B12_6_COMBINED_EXIT=0`. This is not full schema certification or financial production release.
+
+**Next safe evidence script:** `b12_6_r31_schema_binding_readonly.sh` inventories source HEAD, changed-path count, exact Reports image ID/mount count, only app database environment variable **names**, and read-only PostgreSQL **catalog structure** for key financial/evidence relations. It runs no credential login, transactions on financial rows, migration, AWS/Caddy modifications, or deploy.
+
+The catalog evidence must be reviewed against the **approved** schema contract; never auto-infer missing owner columns or alter source-hash constraints. If the approved contract is not available, keep Stage 1 `REVIEW` and continue only with approval/intake steps. Additional read-only source/QA/hash matching is required before candidate build or traffic switch.
+
 ## Deployment separation
 
 1. **B12.6.1A:** current Docker daemon and Git checkout identity. Read-only.
