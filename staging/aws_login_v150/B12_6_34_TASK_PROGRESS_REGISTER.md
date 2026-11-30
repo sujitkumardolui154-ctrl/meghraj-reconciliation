@@ -1,6 +1,6 @@
 # B12.6 — Complete 34-task deployment and reconciliation progress register
 
-**Snapshot date:** 2026-12-01 IST. **Updated after:** verified real private R31 Stage 1G source authorization boundary report: source-only discovery passed but deployed source parity and end-user/branch/SOL authorization remain unverified. Security contract still requires review. Detailed evidence stays in private QA repository. Financial Apply LOCKED and production release BLOCKED.
+**Snapshot date:** 2026-12-01 IST. **Updated after:** an independently checked historical QA reuse audit comparing actual GitHub Actions run/step conclusions and exact source-file Git blob SHAs with current B12 source. **12 PENDING tasks were reclassified REVIEW (partial QA evidence exists); no full task PASS or QA_REUSED was granted.** Live AWS image/source parity, employee/SOL isolation, real financial-source authority and release-specific testing remain open. Financial Apply LOCKED and production release BLOCKED.
 
 **Mission:** track AWS in-place deployment, PostgreSQL management, R31 reconciliation engine, Invoice/GST and security/rollback on **one** taskboard. The next assistant response after **every** new AWS terminal report must reproduce all 34 task statuses and advance only the first eligible stage. The source state below remains unchanged until a new report is actually reviewed. A report pasted in chat is evidence to assess, not an executable instruction.
 
@@ -36,25 +36,25 @@
 | 10 | Authenticate reporting role and verify read-only privileges | **REVIEW** | Stage 1G code inspection does not cover password-authenticated reader login or effective branch/SOL access through privileged financial views | **No** |
 | 11 | Verify restricted central PostgreSQL application adapter | **BLOCKED** | Reviewed, implemented and audited adapter | **No** |
 | 12 | Verify Firebase-to-DB tenant ownership / isolation | **REVIEW** | Stage 1G source check found explicit viewer claims but no helper SOL scope argument or explicit UID gateway forwarding; effective tenant isolation and deployed backend identity propagation remain unverified | **No** |
-| 13 | Verify SBI source / schema / report compatibility | **PENDING** | Approved source and independent row/header parity | **No** |
+| 13 | Verify SBI source / schema / report compatibility | **REVIEW** | Historical R25 original-source preservation and U5J28C source/master QA evidence found; approved authority and independently verified current 53/18 row/header parity still absent | **No** |
 | 14 | Verify backups, S3 parity, retention and restoration | **REVIEW** | sbi-db-backup and sbi-db-backup-monitor timer names discovered; successful backups, S3 parity, restore not yet verified | **No** |
 | 15 | DB migration design, compatibility and separate approval if needed | **BLOCKED** | DBA-approved change ticket; no B12.6 migration | **No** |
 | 16 | After-release DB integrity and no-write acceptance | **PENDING** | Current counts, query audit, independent witness | **No** |
 | 17 | Approve original invoice/payment sources and SOL map | **BLOCKED** | Source certification and conflicts quarantined | **No** |
 | 18 | Approve employee-to-branch/financial-record mapping | **BLOCKED** | Stage 1G source check cannot establish employee-to-SOL permissions; named mapping owner and IAM/security approval still absent | **No** |
 | 19 | Complete permanent central PG backend integration | **BLOCKED** | Reviewed source, authentication and runtime connection | **No** |
-| 20 | Independently certify v2.51/v2.39 calculation rules | **PENDING** | Original-source oracle and regression | **No** |
-| 21 | Verify waterfall, TDS, SBISA, DNM-01, duplicate/credit note controls | **PENDING** | Edge-case tests and accounting parity | **No** |
-| 22 | Verify 23 Nov 2026 new-only cutoff, replay and idempotency | **PENDING** | Cutoff, concurrent run and audit checks | **No** |
+| 20 | Independently certify v2.51/v2.39 calculation rules | **REVIEW** | R26.9 synthetic finance oracle/method tests passed in verified CI; exact selected source/test SHA matched current branch; real approved v2.51/v2.39 and independent finance parity outstanding | **No** |
+| 21 | Verify waterfall, TDS, SBISA, DNM-01, duplicate/credit note controls | **REVIEW** | R26.9 synthetic TDS, waterfall, SBISA, partial/GST/credit-note checks passed; real-source DNM-01, duplicate/CN accounting and end-to-end allocation parity outstanding | **No** |
+| 22 | Verify 23 Nov 2026 new-only cutoff, replay and idempotency | **REVIEW** | R26.8 new-only/UTR/IST synthetic fence passed inside R26.9 CI; actual approved 23-Nov cutoff replay, concurrency and idempotency outstanding | **No** |
 | 23 | R31 security and rollback authorization | **BLOCKED** | Independent security/release/DB approvals | **No** |
-| 24 | Verify live Firebase login, owner access and expiry | **PENDING** | Real HTTPS sessions and denied unauthorized paths | **No** |
-| 25 | Dashboard, Control Tower and Bulk Report preservation | **PENDING** | Before/after functional equivalence | **No** |
-| 26 | Invoice/GST master data, annexure and PDF previews | **PENDING** | Certified reference source + preview acceptance | **No** |
-| 27 | Credit Note lookup, preview, PDF, cancellation restrictions | **PENDING** | Parity and negative finalization tests | **No** |
-| 28 | Payment Evidence, SOL-wise reporting and data access | **PENDING** | Approved intake; source-level isolation | **No** |
-| 29 | Report 53/18 column parity, GST branch search, source accuracy | **PENDING** | Independent row and schema oracle | **No** |
-| 30 | Reuse historical R31/U5J/B11.5/B12.5 QA, rerun deltas | **PENDING** | SHA/digest provenance and targeted changes | **No** |
-| 31 | Authenticated HTTPS/CSRF/tenant/denied-write security | **PENDING** | Changed-boundary security test evidence | **No** |
+| 24 | Verify live Firebase login, owner access and expiry | **REVIEW** | R7 Firebase emulator and historical R31 session evidence reused for source-level review; current deployed HTTPS two-owner session/access/expiry acceptance outstanding | **No** |
+| 25 | Dashboard, Control Tower and Bulk Report preservation | **REVIEW** | U5J27 UI/JS/isolation CI passed; current B12 app and invoice UI differ from inspected SHA, so live Dashboard/Control Tower/Bulk Report before-after parity still untested | **No** |
+| 26 | Invoice/GST master data, annexure and PDF previews | **REVIEW** | U5J28C invoice/GST backend/PDF/source hashes matched prior successful CI; current invoice UI changed and private master, annexure, GST and PDF preview acceptance remain | **No** |
+| 27 | Credit Note lookup, preview, PDF, cancellation restrictions | **REVIEW** | Invoice/GST combined isolated Credit Note CI passed and core/feature/PDF source matched; current source, cancellation/negative-finalize and approved record-preview QA remain | **No** |
+| 28 | Payment Evidence, SOL-wise reporting and data access | **REVIEW** | R4 Payment Evidence HTTP and R7 local Firebase CI passed; 11 selected payment/report/auth files SHA-identical; approved current SOL/employee evidence access untested | **No** |
+| 29 | Report 53/18 column parity, GST branch search, source accuracy | **REVIEW** | Historical protected 53-column/XLSX synthetic rules and U5J28C report-source CI passed; independent actual 53/18 headers, row/value and branch/GST search parity missing | **No** |
+| 30 | Reuse historical R31/U5J/B11.5/B12.5 QA, rerun deltas | **REVIEW** | R26.9/R4/R7/U5J27/U5J28C CI receipts and exact source SHA comparisons logged privately; full R31/U5J/B11.5/B12.5 image/runtime/contract reuse and changed-boundary reruns incomplete | **No** |
+| 31 | Authenticated HTTPS/CSRF/tenant/denied-write security | **REVIEW** | Historical R31 offline security QA available and prior negative mock tests passed; changed live HTTPS/CSRF/tenant and denied-financial-write acceptance unverified | **No** |
 | 32 | Release signoffs and original image/mount rollback | **BLOCKED** | Owner + DBA + security approvals | **No** |
 | 33 | Approved SSLIP in-place replacement | **BLOCKED** | Approved change, rollback operator and no permanent extra containers | **No** |
 | 34 | Post-deploy browser/module/DB/security acceptance | **PENDING** | Independent pass/rollback verification | **No** |
@@ -226,6 +226,25 @@ At the user's request, the 34-task register and future-response rule now use an 
 **Next single eligible gate:** R31 Stage 1H, read-only deployment image/source provenance and end-user identity propagation review. No production gateway changes, Firebase claims/roles update, database grants or SQL changes; runtime source must be linked to actual running image. Named DBA/security approval and synthetic two-owner testing required before acceptance.
 
 **Locks:** FINANCIAL_APPLY=LOCKED, PRODUCTION_RELEASE=BLOCKED; automatic QA monitor remains DISABLED by user request.
+
+## B12.6 — historical QA evidence reuse adjudication (2026-12-01 IST)
+
+**User directive:** reuse historical QA where current evidence is qualified, reduce unsubstantiated PENDING stages and keep full production gates locked.
+
+**Evidence verified:** GitHub Actions **successful workflow runs and individual successful job steps**, not merely the presence of workflow source. Exact Git blob SHA comparisons were performed for selected finance (R26.9), payment evidence (R4/R7), Invoice/GST and Credit Note (U5J.28C), and UI (U5J.27) modules against current B12 source.
+- [R26.9 finance method & synthetic ledger](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/45406942504): source-level finance/TDS/partial-waterfall/new-only tests passed, selected finance scripts/tests current SHA matched. This does **not** verify Master v2.51/Matrix v2.39 actual settlement.
+- [R4 Payment Evidence](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/45466517205) and [R7 Firebase emulator](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/45466517377): source-only and isolated CI passed, selected current payment/auth sources hash-identical. Actual employee-level financial record access remains unverified.
+- [U5J.28C report/master](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/46249297519), [U5J.27 UI](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/46248806714) and [Invoice/GST combined isolated QA](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/46189051349): verified CI passed and unchanged backend/PDF/credit-note modules can reuse source-only evidence. **Current `invoice_gst_ui.js` and `staging/aws_login_v150/app.py` differ** from U5J.28C; therefore B12 routes/UI need targeted current QA.
+- Historical R25 source/master audit identified preserved source values but the approved master/source exceptions remain unresolved. Source-only QA evidence does not replace current bank-input certification.
+
+**Private exact-provenance/evidence matrix:** `sbi-qa-report-private/qa-reports/reviews/b12-6-historical-qa-reuse-audit-20261201.md`. No private customer/bank rows, secrets, Firebase tokens or SQL view definitions were put in this PUBLIC register.
+
+**Reclassification: PENDING → REVIEW** for tasks **13, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31** (12 tasks). This means **partial QA evidence accepted for further review, NOT task cleared to PASS or QA_REUSED.** Tasks **4, 6, 7, 16, 34** stay PENDING because current rollback/image/compatibility or post-release acceptance cannot be inferred from historical QA. All eight BLOCKED tasks remain BLOCKED.
+**New counts:** REVIEW=21; PENDING=5; BLOCKED=8; PASS=0; QA_REUSED=0; FAILED=0; NOT_APPLICABLE=0; TOTAL=34. `Can proceed to production?` remains **No for each of 34 tasks**.
+
+**Next single eligible technical gate:** R31 Stage 1H, read-only current AWS Reports image/source provenance and security identity-propagation review. Follow with targeted changed B12 `app.py` and Invoice UI retests and authorized source/employee access approval. Never turn old CI pass into financial release approval without owner/DBA/security acceptance.
+
+**Controls:** FINANCIAL_APPLY=LOCKED; PRODUCTION_RELEASE=BLOCKED; SCHEMA_MIGRATION=NOT_AUTHORIZED; AUTO_MONITOR=DISABLED.
 
 ## Status vocabulary
 
