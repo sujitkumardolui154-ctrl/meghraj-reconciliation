@@ -219,6 +219,16 @@ Detailed private interpretation: `qa-reports/reviews/r31-stage1g-report-boundary
 
 **Monitoring:** explicitly DISABLED. `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`.
 
+## B12.6 historical QA reuse review applied (2026-12-01 IST)
+
+At the user's request, audited eight named classes of historical QA source evidence with actual GitHub Actions job receipts and exact Git blob parity for selected finance, invoice/credit-note, Payment Evidence and report/auth source/test modules. Private evidence matrix: `qa-reports/reviews/b12-6-historical-qa-reuse-audit-20261201.md` (private `sbi-qa-report-private`). **Source-level CI proof is reusable only for exact unchanged source/test scope; it does NOT independently certify the running B12 container, actual SBI bank/source row parity, Firebase/SOL ownership or final release.**
+
+Verified differential: U5J.28C 17/19 selected files SHA-identical to B12 source, but `dashboard_source/invoice_gst_ui.js` and `staging/aws_login_v150/app.py` changed and require targeted current QA. Source-only R26.9 and R4/R7 CI evidence also matches selected current finance and Payment Evidence modules.
+
+**Task board update:** 12 pending tasks (13,20,21,22,24–31) were advanced to **REVIEW** for verified partial QA evidence; their actual closure tests are not complete. Tasks 4,6,7,16,34 remain PENDING; 8 prior BLOCKED unchanged. **Status counts: REVIEW=21, PENDING=5, BLOCKED=8, PASS=0, QA_REUSED=0; total 34.** Do not conflate moving PENDING → REVIEW with a clear-to-production decision.
+
+**Next single required step:** R31 Stage 1H read-only AWS source/image/runtime identity proof, then targeted drift-only tests for changed UI/app and effective two-owner authorization once separately approved. Preserve `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`, `AUTOMATIC_MONITOR=DISABLED`.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
