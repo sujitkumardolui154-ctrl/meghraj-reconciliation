@@ -1,0 +1,59 @@
+name: R31 Status-Only AWS Cutover Contract — Readonly Source
+on:
+  push:
+    branches:
+      - feature/sbi-r31-status-only-cutover-contract-dryrun-20261130
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-only-launch-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify Python parse and prior read-only modules
+        run: |
+          python3 -m py_compile \
+            staging/existing_preview_deployment/r31_status_only_cutover_contract_dryrun_readonly.py \
+            staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py \
+            staging/existing_preview_deployment/r31_retained_original_container_rollback_feasibility_readonly.py
+      - name: Preserve original-UI metadata-only parity
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Check launch-contract static safety
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("staging/existing_preview_deployment/r31_status_only_cutover_contract_dryrun_readonly.py")
+          s=p.read_text()
+          for text in (
+              'R31_CUTOVER_DRYRUN_ORIGINAL_SECURITY=PASS_NO_ROOT_NO_HOST_PORTS',
+              'R31_CUTOVER_DRYRUN_NEW_IMAGE=PASS_IMMUTABLE_PINNED_SOURCE',
+              'R31_CUTOVER_DRYRUN_NEW_FLAGS=EXACT_TWO_STATUS_ONLY',
+              'R31_CUTOVER_DRYRUN_NEW_MOUNTS=EXACT_TWO_READONLY_SOURCE_VERIFIED',
+              'R31_CUTOVER_DRYRUN_CADDY_ALIAS_HANDOFF=UNTESTED_LIVE_CUTOVER_GATE',
+              'R31_CUTOVER_DRYRUN_WORKSPACE_DATA_SNAPSHOT=NOT_VERIFIED',
+              'R31_CUTOVER_DRYRUN_DOCKER_CHANGES=NONE',
+              'R31_CUTOVER_DRYRUN_PERMANENT_DEPLOYMENT=NOT_AUTHORIZED',
+              'FINANCIAL_APPLY=LOCKED',
+              'PRODUCTION_RELEASE=BLOCKED'
+          ):
+              assert text in s,text
+          assert 'shell=True' not in s
+          for verb in ('run','stop','rename','rm','start','create','build','prune'):
+              assert '"docker", "'+verb+'"' not in s
+              assert '"/usr/bin/docker","'+verb+'"' not in s
+          print("R31_STATUS_CUTOVER_DRYRUN_NO_RUNTIME_MUTATION=PASS")
+          PY
+      - name: No cutover performed in CI
+        run: |
+          echo "R31_STATUS_CUTOVER_CI_AWS_DOCKER_MUTATIONS=NONE"
+          echo "R31_STATUS_CUTOVER_FINANCIAL_WRITES=NONE"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
