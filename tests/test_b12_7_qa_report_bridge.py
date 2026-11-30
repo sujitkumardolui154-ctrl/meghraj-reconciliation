@@ -36,6 +36,33 @@ class ReadOnlyBridgeTests(TestCase):
         report = bridge.create_report("r31-stage1c", 3, "R31_STAGE1C_CATALOG_CHECK=COLLECTED", "a"*64)
         self.assertEqual(report["execution_status"], "FAILED")
 
+    def test_stage1e_view_security_dependency_allowlist(self):
+        rows = [
+            "CURRENT_DATABASE=sbi_reconciliation_main",
+            "PG_MAJOR=16",
+            "VIEW_OWNER_FLAGS=invoice_financial_summary:SUPERUSER=false:BYPASSRLS=false:READER_IS_OWNER=false",
+            "VIEW_OWNER_FLAGS=payment_financial_summary:SUPERUSER=false:BYPASSRLS=false:READER_IS_OWNER=false",
+            "VIEW_RELATION_COUNTS=invoice_financial_summary:KNOWN=2:OTHER=4",
+            "VIEW_RELATION_COUNTS=payment_financial_summary:KNOWN=1:OTHER=3",
+            "VIEW_FUNCTION_DEP_COUNT=invoice_financial_summary:0",
+            "VIEW_FUNCTION_DEP_COUNT=payment_financial_summary:1",
+            "READER_SCHEMA_USAGE=true",
+            "R31_STAGE1E_DEPENDENCY_METADATA=COLLECTED",
+            "VIEW_SQL=DO_NOT_PUBLISH",
+            "AWS_SECRET_ACCESS_KEY=DO_NOT_PUBLISH",
+        ]
+        report=bridge.create_report("r31-stage1e", 0, "\n".join(rows), "0"*64)
+        self.assertEqual(report["execution_status"], "DISCOVERY_PASS")
+        self.assertEqual(report["safe_evidence"]["view_relation_counts"]["payment_financial_summary"]["other"], 3)
+        self.assertFalse(report["safe_evidence"]["view_owner_flags"]["invoice_financial_summary"]["reader_is_owner"])
+        self.assertEqual(report["safe_evidence"]["signals"]["READER_SCHEMA_USAGE"], "true")
+        self.assertNotIn("DO_NOT_PUBLISH", bridge.json.dumps(report))
+        self.assertEqual(report["complete_stage_certification"], "NOT_GRANTED")
+
+    def test_stage1e_missing_object_metadata_is_review(self):
+        report=bridge.create_report("r31-stage1e", 0, "R31_STAGE1E_DEPENDENCY_METADATA=COLLECTED", "0"*64)
+        self.assertEqual(report["execution_status"], "REVIEW")
+
     def test_stage1d_catalog_metadata_allowlist(self):
         rows = [
             "R31_STAGE1D_DEPENDENCY_METADATA=COLLECTED",
