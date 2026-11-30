@@ -24,9 +24,9 @@
 
 | # | Work item | Current status | Meaning / required closure evidence | Can proceed to production? |
 |---:|---|---|---|---|
-| 1 | AWS host and Docker daemon identity | **REVIEW** | Stage 1H verified selected Docker daemon can inspect running Reports/Caddy; exact host identity/daemon custody and security reviewer confirmation still pending | **No** |
-| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Stage 1H found Reports and Caddy both running and on a shared Docker network; exact Caddy hostname/upstream routing not yet independently certified | **No** |
-| 3 | Pin Git source, image digests and runtime configuration | **REVIEW** | Actual Stage 1J: running Reports/image both AWS_PHASE1_APP entrypoint class, matching historical source label and image ID (Stage 1H); active bytes and Caddy route not attested | **No** |
+| 1 | AWS host and Docker daemon identity | **REVIEW** | Batch A AWS GetInstance independent private-IP cross-check matches operator terminal HOSTNAME and DOCKER_DAEMON; technical host/daemon identity PASS, named operator/security custody approval still pending | **No** |
+| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Batch A screenshot confirmed same-host Reports/Caddy running and daemon matches Lightsail private IP; Caddy exact SSLIP hostname/path/upstream route not yet verified | **No** |
+| 3 | Pin Git source, image digests and runtime configuration | **REVIEW** | Batch A independently linked Lightsail private IP to operator Docker host; Reports image ID still equals historical Stage 1H reference and has 1 mount; Stage 1J entrypoint AWS_PHASE1_APP, active bytes/Caddy route not attested | **No** |
 | 4 | Preserve changed Caddyfile, .env, mounts and rollback image | **PENDING** | Protected rollback/mount inventory; no secret content | **No** |
 | 5 | Locate and validate B11.5/B12.5 QA base image | **REVIEW** | Stage 1H confirmed historical QA base image is present on selected daemon; exact immutable build/QA provenance and B12 compatibility remain unverified | **No** |
 | 6 | Build isolated Personal Browser candidate | **PENDING** | Pinned build and non-live image inspection | **No** |
@@ -302,6 +302,16 @@ New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in
 **Current closure sequence:** **Batch A** (#1,#2,#3,#5,#14,#30) AWS image/Caddy/host/backup provenance; **Batch B** (#8,#9,#10,#14) central PostgreSQL read-only schema/reader + DBA review; **Batch C** (#12,#24,#28,#31) approved real Firebase/SOL isolation and denial tests; **Batch D** (#13,#20,#21,#22,#28,#29) independent SBI master/payment/finance accuracy; **Batch E** (#25,#26,#27,#29,#30) changed B12 invoice/credit/UI/report compatibility. Each batch must preserve each task's separate acceptance contract and **fail closed** on missing evidence; passing a component is not full-task PASS. If named approval is required, do not initiate protected live tests until approval. Tasks #4/#6/#7/#16/#34 and all BLOCKED tasks remain unchanged.
 
 **Evidence delta only:** #1 and #14 received additional read-only AWS discovery; **no whole task status changed**. 21 REVIEW, 5 PENDING, 8 BLOCKED, 0 PASS, 0 QA_REUSED, 34 total; every task remains Production No. Financial Apply LOCKED; production release BLOCKED; schema migration NOT_AUTHORIZED; automatic QA monitoring DISABLED.
+
+## B12.6 Batch A — current Lightsail/host/Docker proof (2026-12-01 IST)
+
+**Actual evidence:** Operator supplied screenshot of an AWS Lightsail browser terminal executing the Batch A read-only host/Docker inventory, without secrets. Independently, the available AWS connection successfully executed `lightsail:GetInstance` for `sbi-reconciliation-stage` in `ap-south-1`; API returned state RUNNING, private IP `172.26.4.45` and public IP matching the existing SSLIP service. Operator terminal showed `HOSTNAME=ip-172-26-4-45`, `DOCKER_DAEMON=ip-172-26-4-45`, `HOST_USER=ubuntu`; original Reports/Caddy RUNNING, Reports mount count 1, Caddy mount count 3, Reports image ID identical to historical Stage 1H. No sensitive config or mount source paths were collected.
+
+**Technical result:** #1 host/daemon discovery checks PASS; main task remains REVIEW until separately required security/operator custody approval. #2 and #3 obtain incremental evidence but remain REVIEW pending current Caddy hostname/path/upstream configuration and active app bytes. #5/#14 unchanged; PG backup/restore and S3 parity not inferred from an available Lightsail instance snapshot. A printed `FINANCIAL_APPLY=LOCKED` is a script declaration, **not** independent proof of write denial. Full sanitized private audit: `sbi-qa-report-private/qa-reports/reviews/b12-6-batch-a-host-docker-evidence-20261201.md`.
+
+**Next consolidated Batch A action:** Same known host only, read-only Caddy reverse_proxy fixed-token classification, Reports/Caddy RO/RW mount counts and immutable rollback image presence, without printing full Docker inspect output, mounted host paths, Caddy config contents or environment values. Lexical matches alone do not certify effective Caddy routing; require named review/route test. No Docker exec or startup mutation.
+
+**Status delta:** rationale #1/#2/#3 updated, 0 whole-task promotions; REVIEW 21, PENDING 5, BLOCKED 8, PASS 0, QA_REUSED 0, 34 total, all production eligibility No. Financial Apply LOCKED; production release BLOCKED; automatic monitor DISABLED.
 
 ## Status vocabulary
 
