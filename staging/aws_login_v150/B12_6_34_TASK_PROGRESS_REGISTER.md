@@ -25,14 +25,14 @@
 | # | Work item | Current status | Meaning / required closure evidence | Can proceed to production? |
 |---:|---|---|---|---|
 | 1 | AWS host and Docker daemon identity | **REVIEW** | Batch A AWS GetInstance independent private-IP cross-check matches operator terminal HOSTNAME and DOCKER_DAEMON; technical host/daemon identity PASS, named operator/security custody approval still pending | **No** |
-| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Batch A screenshot confirmed same-host Reports/Caddy running and daemon matches Lightsail private IP; Caddy exact SSLIP hostname/path/upstream route not yet verified | **No** |
+| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Current terminal Caddyfile SITE_DOMAIN placeholder and runtime SITE_DOMAIN equal expected SSLIP; Reports and legacy Pipeline upstream tokens YES; HTTPS login 200 and anonymous protected 401 with TLS verify=0. Effective matcher/upstream flow still uncertified | **No** |
 | 3 | Pin Git source, image digests and runtime configuration | **REVIEW** | Batch A independently linked Lightsail private IP to operator Docker host; Reports image ID still equals historical Stage 1H reference and has 1 mount; Stage 1J entrypoint AWS_PHASE1_APP, active bytes/Caddy route not attested | **No** |
 | 4 | Preserve changed Caddyfile, .env, mounts and rollback image | **PENDING** | Protected rollback/mount inventory; no secret content | **No** |
 | 5 | Locate and validate B11.5/B12.5 QA base image | **REVIEW** | Stage 1H confirmed historical QA base image is present on selected daemon; exact immutable build/QA provenance and B12 compatibility remain unverified | **No** |
 | 6 | Build isolated Personal Browser candidate | **PENDING** | Pinned build and non-live image inspection | **No** |
 | 7 | Complete replacement compatibility tests | **PENDING** | Routes, mounts, sessions, report parity | **No** |
 | 8 | Verify central PG16 host and main/staging DB identities | **REVIEW** | Host PostgreSQL 16/main online and main/staging DB exist; application-to-host binding and complete schema still unverified | **No** |
-| 9 | Stage 1 AWS schema, keys and owner-scope verification | **REVIEW** | Stage 1C–1F catalog discovery and Stage 1G source collection passed; effective financial view filters, schema contract and deployed source still require DBA/security review | **No** |
+| 9 | Stage 1 AWS schema, keys and owner-scope verification | **REVIEW** | Latest operator read-only SQL: PostgreSQL 16.15, 14 user tables, 2 views, RLS_ENABLED=0, RLS_FORCED=0, RLS_POLICIES=0; no owner/SOL enforcement certification. Historic Stage 1C–1G catalog tests reused, DBA review outstanding | **No** |
 | 10 | Authenticate reporting role and verify read-only privileges | **REVIEW** | Stage 1G code inspection does not cover password-authenticated reader login or effective branch/SOL access through privileged financial views | **No** |
 | 11 | Verify restricted central PostgreSQL application adapter | **BLOCKED** | Reviewed, implemented and audited adapter | **No** |
 | 12 | Verify Firebase-to-DB tenant ownership / isolation | **REVIEW** | Stage 1J confirms AWS_PHASE1_APP class, not separate Stage 1G production gateway; actual loaded report handler and Firebase employee-to-SOL scope still not tested | **No** |
@@ -54,7 +54,7 @@
 | 28 | Payment Evidence, SOL-wise reporting and data access | **REVIEW** | R4 Payment Evidence HTTP and R7 local Firebase CI passed; 11 selected payment/report/auth files SHA-identical; approved current SOL/employee evidence access untested | **No** |
 | 29 | Report 53/18 column parity, GST branch search, source accuracy | **REVIEW** | Historical protected 53-column/XLSX synthetic rules and U5J28C report-source CI passed; independent actual 53/18 headers, row/value and branch/GST search parity missing | **No** |
 | 30 | Reuse historical R31/U5J/B11.5/B12.5 QA, rerun deltas | **REVIEW** | R26.9/R4/R7/U5J evidence reused for exact source portions; actual Stage 1H/1J historical image+entrypoint matched, but B12 changed app, build, route and live contract parity remain open | **No** |
-| 31 | Authenticated HTTPS/CSRF/tenant/denied-write security | **REVIEW** | Stage 1J only classified entrypoint metadata; actual AWS authenticated route, HTTPS/CSRF, employee-SOL isolation and denied-financial-write acceptance still require current tests | **No** |
+| 31 | Authenticated HTTPS/CSRF/tenant/denied-write security | **REVIEW** | Current anonymous HTTPS route probes: TLS_VERIFY=0, login 200, /dashboard, /api/reporting/v2, /api/bulk-report/status, /pipeline all 401; current two-owner Firebase/SOL, CSRF and denied-financial-write acceptance not certified | **No** |
 | 32 | Release signoffs and original image/mount rollback | **BLOCKED** | Owner + DBA + security approvals | **No** |
 | 33 | Approved SSLIP in-place replacement | **BLOCKED** | Approved change, rollback operator and no permanent extra containers | **No** |
 | 34 | Post-deploy browser/module/DB/security acceptance | **PENDING** | Independent pass/rollback verification | **No** |
@@ -312,6 +312,18 @@ New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in
 **Next consolidated Batch A action:** On the independently identified existing host only, run pinned `b12_6_batch_a_route_rollback_readonly.sh` source at `d3397dc7aa1793336bd6793944eabe3d9cb19ff4` to collect fixed Caddy route tokens, RO/RW mount counts and rollback image presence without printing sensitive paths or contents. [Synthetic QA run 46495552502](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/46495552502) SUCCESS; actual AWS command **NOT YET RUN**. Lexical matches alone do not certify effective Caddy routing; require named review/route test. No Docker exec or startup mutation.
 
 **Status delta:** rationale #1/#2/#3 updated, 0 whole-task promotions; REVIEW 21, PENDING 5, BLOCKED 8, PASS 0, QA_REUSED 0, 34 total, all production eligibility No. Financial Apply LOCKED; production release BLOCKED; automatic monitor DISABLED.
+
+
+## Consolidated current terminal evidence and anti-repetition register (2026-12-01 IST)
+
+The operator already supplied these additional **read-only** results in the conversation. They are now accepted as *supporting evidence*, not blindly promoted to whole-task PASS:
+
+- Batch A: Reports RUNNING and 1/1 read-only mount; Caddy RUNNING with 1 RO/2 RW mounts; historical rollback image and QA base image FOUND, Reports image historical MATCH. Caddy mounted Caddyfile read-only discovered. Literal SSLIP token absent but `{\$SITE_DOMAIN}` placeholder PRESENT, `SITE_DOMAIN` environment value (compared in memory, not printed) matches known SSLIP address; Reports upstream and preserved legacy Pipeline upstream tokens FOUND.
+- Anonymous HTTPS: `/login` 200, `/dashboard`, `/api/reporting/v2`, `/api/bulk-report/status`, `/pipeline` 401; TLS curl `ssl_verify_result=0` for all tested paths. This confirms certificate verification and denied anonymous requests, not exact matcher semantics or authenticated employee tenant access.
+- Main PostgreSQL `psql` read-only inspection: version `16.15`, `USER_TABLES=14`, `DATABASE_VIEWS=2`, `RLS_ENABLED_TABLES=0`, `RLS_FORCED_TABLES=0`, `RLS_POLICY_COUNT=0`. No RLS policy should be assumed. Owner/SOL restriction via non-RLS mechanisms requires separate current deployed-source and security review; 0 policies alone does not establish an exposure.
+- Historical U5J.21 report-role read-only audit, U5J.19/20 PostgreSQL identity, R31 Stage1C–1G catalogs, R26.9 finance, R4/R7 Payment Evidence, U5J28C invoice, Stage1H/J Docker provenance are reusable **within their original scope**. Do not repeat the same catalog/count/role-flag/anonymous-route checks unless source/image/data contract changes or a specific discrepancy is identified.
+
+**Target only unresolved changes:** current installed handler/actual Caddy route; the central PG app adapter and approved employee/SOL boundary (blocking #11/#18/#19); approved SBI authoritative sources for real finance parity (#17); independent backup restore; changed `app.py` and `invoice_gst_ui.js` compatibility; release owner/DBA/security approvals. 21 REVIEW/5 PENDING/8 BLOCKED unchanged, all production No. The printed terminal lock strings alone are not a security enforcement test. Financial Apply LOCKED; production release BLOCKED; automatic QA monitor DISABLED.
 
 ## Status vocabulary
 
