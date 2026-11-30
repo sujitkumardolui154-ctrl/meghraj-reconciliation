@@ -48,12 +48,12 @@
 | 22 | Verify 23 Nov 2026 new-only cutoff, replay and idempotency | **REVIEW** | R26.8 new-only/UTR/IST synthetic fence passed inside R26.9 CI; actual approved 23-Nov cutoff replay, concurrency and idempotency outstanding | **No** |
 | 23 | R31 security and rollback authorization | **BLOCKED** | Independent security/release/DB approvals | **No** |
 | 24 | Verify live Firebase login, owner access and expiry | **REVIEW** | R7 Firebase emulator and historical R31 session evidence reused for source-level review; current deployed HTTPS two-owner session/access/expiry acceptance outstanding | **No** |
-| 25 | Dashboard, Control Tower and Bulk Report preservation | **REVIEW** | Stage 1J shows historical AWS_PHASE1_APP entrypoint, not B12 candidate; U5J UI QA partly reusable, but changed B12 app/UI and live route/function parity remain untested | **No** |
-| 26 | Invoice/GST master data, annexure and PDF previews | **REVIEW** | U5J28C invoice/GST backend/PDF/source hashes matched prior successful CI; current invoice UI changed and private master, annexure, GST and PDF preview acceptance remain | **No** |
+| 25 | Dashboard, Control Tower and Bulk Report preservation | **REVIEW** | Operator B12 current feature-commit changed-source syntax verified: app.py Python PASS and invoice_gst_ui.js Node JS PASS; this is syntax-only, no runtime/route/functional parity. Historical U5J UI CI reused; changed B12 integration still pending | **No** |
+| 26 | Invoice/GST master data, annexure and PDF previews | **REVIEW** | Current changed invoice_gst_ui.js JS syntax PASS from operator B12 check; historical invoice/GST core/PDF source tests reused. Actual UI preview, annexure, approved master, GST and logo/PDF acceptance outstanding | **No** |
 | 27 | Credit Note lookup, preview, PDF, cancellation restrictions | **REVIEW** | Invoice/GST combined isolated Credit Note CI passed and core/feature/PDF source matched; current source, cancellation/negative-finalize and approved record-preview QA remain | **No** |
 | 28 | Payment Evidence, SOL-wise reporting and data access | **REVIEW** | R4 Payment Evidence HTTP and R7 local Firebase CI passed; 11 selected payment/report/auth files SHA-identical; approved current SOL/employee evidence access untested | **No** |
 | 29 | Report 53/18 column parity, GST branch search, source accuracy | **REVIEW** | Historical protected 53-column/XLSX synthetic rules and U5J28C report-source CI passed; independent actual 53/18 headers, row/value and branch/GST search parity missing | **No** |
-| 30 | Reuse historical R31/U5J/B11.5/B12.5 QA, rerun deltas | **REVIEW** | R26.9/R4/R7/U5J evidence reused for exact source portions; actual Stage 1H/1J historical image+entrypoint matched, but B12 changed app, build, route and live contract parity remain open | **No** |
+| 30 | Reuse historical R31/U5J/B11.5/B12.5 QA, rerun deltas | **REVIEW** | Operator changed B12 app.py Python and invoice_gst_ui.js JS syntax PASS; prior R26.9/R4/R7/U5J CI provenance reused. Complete runtime contract and changed-source integration/route tests still pending | **No** |
 | 31 | Authenticated HTTPS/CSRF/tenant/denied-write security | **REVIEW** | Current anonymous HTTPS route probes: TLS_VERIFY=0, login 200, /dashboard, /api/reporting/v2, /api/bulk-report/status, /pipeline all 401; current two-owner Firebase/SOL, CSRF and denied-financial-write acceptance not certified | **No** |
 | 32 | Release signoffs and original image/mount rollback | **BLOCKED** | Owner + DBA + security approvals | **No** |
 | 33 | Approved SSLIP in-place replacement | **BLOCKED** | Approved change, rollback operator and no permanent extra containers | **No** |
@@ -315,6 +315,9 @@ New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in
 
 
 ## Consolidated current terminal evidence and anti-repetition register (2026-12-01 IST)
+
+- Operator changed-source syntax check, using pinned feature revision `7f024b79a27e03f6715dc96f35c0e262c99dc648`: `B12_APP_PYTHON_SYNTAX=PASS`, `INVOICE_GST_JS_SYNTAX=PASS`, `CHANGED_SOURCE_SYNTAX=PASS`, `RUNTIME_COMPATIBILITY=NOT_TESTED`. Source syntax recheck not necessary without a new file change. Current B12 integration tests remain open.
+
 
 The operator already supplied these additional **read-only** results in the conversation. They are now accepted as *supporting evidence*, not blindly promoted to whole-task PASS:
 
