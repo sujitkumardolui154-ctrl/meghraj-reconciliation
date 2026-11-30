@@ -49,6 +49,17 @@ os.environ["SBI_CREDIT_NOTE_ENABLED"] = "1"
 from app import app  # noqa: E402
 from dashboard_sessions import ORIGINS, is_master  # noqa: E402
 
+# Retain live AWS Bulk Report and certified snapshot catalog capabilities.
+# These blueprints came from the deployed Reports source revision
+# 1d3139b32949a9bb83ee2191858a12275220ca3b. Bulk Report only
+# processes a submitted XLSX in memory; the snapshot catalog remains
+# NOT_CONNECTED without independently approved data.
+from bulk_reports import bulk_report  # noqa: E402
+from readonly_reports_gateway import readonly_reports  # noqa: E402
+
+app.register_blueprint(bulk_report)
+app.register_blueprint(readonly_reports)
+
 # This is the public SSLIP entrypoint, NOT the Tailscale-only entrypoint.
 # Reject legacy-origin POST requests, wildcards and unknown Host values.
 ORIGINS.clear()
