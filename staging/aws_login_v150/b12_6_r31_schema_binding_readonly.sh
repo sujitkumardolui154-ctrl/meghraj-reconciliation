@@ -60,7 +60,7 @@ sudo -n -u postgres psql -X -w -qAt -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
 BEGIN TRANSACTION READ ONLY;
 SELECT 'CURRENT_DATABASE=' || current_database();
 SELECT 'PG_VERSION_MAJOR=' || (current_setting('server_version_num')::int / 10000);
-SELECT 'CATALOG_RELATION=' || n.nspname || '.' || c.relname || ':' || c.relkind
+SELECT 'CATALOG_RELATION=' || n.nspname || '.' || c.relname || ':' || c.relkind::text
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
 WHERE c.relname IN (
@@ -82,7 +82,7 @@ AND a.attnum > 0 AND NOT a.attisdropped
 AND n.nspname NOT IN ('pg_catalog','information_schema')
 ORDER BY n.nspname,c.relname,a.attname;
 SELECT 'INDEX_METADATA=' || n.nspname || '.' || t.relname ||
-  ':INDEX=' || x.relname || ':UNIQUE=' || i.indisunique
+  ':INDEX=' || x.relname || ':UNIQUE=' || i.indisunique::text
 FROM pg_catalog.pg_index i
 JOIN pg_catalog.pg_class t ON t.oid=i.indrelid
 JOIN pg_catalog.pg_class x ON x.oid=i.indexrelid
