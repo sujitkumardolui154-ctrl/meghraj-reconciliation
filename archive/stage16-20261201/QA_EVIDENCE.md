@@ -1,0 +1,46 @@
+# Stage 16 — Chronological QA evidence register
+
+**Source:** Operator-pasted AWS terminal outputs and code/command history in the SBI Reconciliation conversation (2026-12-01). **Evidence quality:** observed command output as reported by operator; not independently reproduced through GitHub CI or direct AWS terminal access in this archival operation.
+
+## Actual baseline, no deployment
+- Stage 16 combined main/staging schema baseline: `DATABASE_BASELINES_PASSED=2`, `DATABASE_BASELINES_REVIEW=0`, `STAGE16_SCHEMA_COMBINED_QA=PASS`.
+- Historical R31/B12 QA reused without rerun, final post-release acceptance pending, live owner binding not integrated, tenant isolation not verified on main/staging, live RLS not configured, report grants blocked.
+- Main and staging PostgreSQL financial data writes: **none** throughout this sequence.
+
+## Candidate and disposable-only SQL
+- **16.26R:** `DB_CONNECTOR_FUNCTION=True`, `DIRECT_DB_CONNECT=True`, `SQL_EXECUTE=True`, `SQL_EXECUTEMANY=True`, `OWNER_GATE=True`, `MASTER_ONLY_CHECK=True`; write risk requires route review; adapter not integrated.
+- **16.28:** `STAGE16_28_STATIC_QA=PASS`, including disposable guard, 4 policies, 4 forced-RLS tables, 2 invoker views, no write policies and no prior report-role grant. Candidate at `/tmp/sbi_stage16_28_rls_candidate.sql`; **not executed** at this stage.
+- **16.29S:** attempted isolated runtime, detailed evidence incomplete.
+- **16.29T:** disposable PostgreSQL test: `RLS_MIGRATION=PASS`, `RLS_ENABLED=4 RLS_FORCED=4`, `STAGE16_29T_MIGRATION_QA=PASS`, `TEST_EXIT=0`.
+- **16.30:** disposable synthetic owners: `TENANT_A_ISOLATION=PASS`, `OWNER_SPOOFING_DENIAL=PASS`, `TENANT_B_ISOLATION=PASS`, `UNKNOWN_OWNER_DENIAL=PASS`, `STAGE16_30=PASS`, `TEST_EXIT=0`.
+- **16.31A–C:** started existing local `postgres:16-alpine` isolated disposable container, created `sbi_stage16_disposable_qa`, applied RLS migration, `FORCED_RLS_TABLES=4`, `RLS_POLICIES=4`. No live DB changes.
+- **16.31D:** password-authenticated disposable PostgreSQL logins A/B: `PASSWORD_AUTH_OWNER_A=PASS`, `OWNER_A_RLS_ISOLATION=PASS`, `PASSWORD_AUTH_OWNER_B=PASS`, `OWNER_B_RLS_ISOLATION=PASS`; `TEST_EXIT=0`.
+- **16.31E:** `OWNER_A_CROSS_ACCESS_DENIED=PASS`, `FINANCIAL_INSERT_DENIED=PASS`, `SESSION_OWNER_SPOOFING_DENIED=PASS`, `OWNER_B_CROSS_ACCESS_DENIED=PASS`, `UNKNOWN_OWNER_DENIED=PASS`, `TEST_EXIT=0`. Data writes were to **disposable synthetic QA fixture only**.
+- **16.32:** Firebase-session/DB identity source checks 7/7 PASS; `ADAPTER_INTEGRATED=NO`.
+- **16.33:** guarded owner-scoped read syntax `PASS`; functional runtime then pending.
+- **16.34:** offline fake DB tests all PASS: valid owner, foreign-owner, wrong DB, RLS off, write privilege, DB owner mismatch and missing session. No actual signed Firebase cookie tested.
+- **16.35:** candidate has psycopg, Flask, Firebase Admin, and disposable Postgres ready — all PASS.
+- **16.36:** real disposable PG connection with **synthetic identity injection**: `ACTUAL_PG_ADAPTER_OWNER_A=PASS`, `ACTUAL_PG_ADAPTER_OWNER_B=PASS`, `CROSS_OWNER_UID_MISMATCH=PASS`; `TEST_EXIT=0`.
+- **16.37:** signed-cookie middleware source preflight 7/7 PASS; no signed E2E.
+- **16.38:** Flask route registration in isolated fake app: disabled-default, missing middleware and missing session DENIED; `TEST_EXIT=0`.
+- **16.39:** Flask route + actual disposable PG, **synthetic UID injection**: A/B success, identity mismatch denial, DB owner mismatch denial, missing session denial, disabled route denial; `TEST_EXIT=0`.
+- **16.40:** actual middleware registered offline; anonymous/forged header/query identity/unauthorized POST requests DENIED; `STAGE16_40=PASS_OFFLINE`.
+- **16.41:** candidate source integration points found in AWS image (`Flask`, `install_sessions`, `register_blueprint`, invoice blueprint and personal browser gate).
+- **16.42–43R:** source inspection/extraction into `/tmp/sbi-stage16-integration`; exact output not completely supplied.
+- **16.44:** source patch generated `/tmp/sbi-stage16-integration/app_stage16.py`; session ordering/default-off and fail-closed connector checks PASS; live app unchanged.
+- **16.45:** non-production connector syntax PASS; no real secrets provisioned.
+- **16.46:** integrated image built and tagged `sbi-stage16-integrated:qa-v1`, short image ID `fadbc7dbf883`, after retry; no live app modification.
+- **16.47:** integrated candidate smoke: Firebase middleware PASS; owner route disabled PASS; no unauthorized route exposure; anonymous owner access denied; `TEST_EXIT=0`.
+- **16.48:** existing login/candidate Firebase project `meghraj-reconciliation` and session-cookie name align; PASS. (No credentials or UID persisted in this archive.)
+- **16.49:** isolated default-disabled route test under explicit feature flag: middleware/route PASS; anonymous/forged-header/query denial PASS; `TEST_EXIT=0`.
+- **16.50:** live Firebase metadata enumeration: **2 authorized nonadmin test accounts**, 0 disabled, 1 admin; `TWO_DISTINCT_FIREBASE_USERS=PASS`; no user changes. Actual login not tested.
+- **16.51:** private two-account UID→role mapping prepared on AWS `/tmp/sbi-stage16-integration/firebase-owners-private.json`, file mode 0600; **not archived**; two verified distinct owners PASS.
+- **16.52:** operator reports two real Firebase UID values (not disclosed) mapped to restricted role names in **disposable PG**: `TWO_REAL_FIREBASE_OWNER_MAPPINGS=PASS`, `ISOLATED_FIXTURE_OWNER_ALIGNMENT=PASS`; no actual live app changes.
+- **16.53:** `TWO_REAL_OWNER_MAPPINGS=PASS`, `REAL_OWNER_A_RLS=PASS`, `REAL_OWNER_B_RLS=PASS`, `TEST_EXIT=0`, `STAGE16_53_DATABASE_OWNER_QA=PASS`. **TEST_METHOD=SIMULATED_ROLE_SESSION**, not real signed Firebase HTTPS session.
+
+## Remaining release gates
+1. Actual production-candidate integration review (current GitHub archive is not deployed).
+2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
+3. Approved final schema migration, backup/restore/rollback, RLS grants and real post-release integrity acceptance: **PENDING**.
+
+**Persistent restrictions:** `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`; `REPORT_GRANTS=BLOCKED`. The PASS results above do not override these locks.
