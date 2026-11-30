@@ -57,6 +57,9 @@
 
 - **16.57C (restricted connector integration to disposable PostgreSQL):** Operator terminal reported `OWNER_1_RESTRICTED_CONNECTION=PASS`, `OWNER_1_RLS_READONLY=PASS`, `OWNER_2_RESTRICTED_CONNECTION=PASS`, `OWNER_2_RLS_READONLY=PASS`, `STAGE16_57C=PASS`, `TEST_EXIT=0`; verified password-authenticated connections, role-to-UID mapping, 4 RLS checks, lack of write privileges and one-owner rows within disposable PostgreSQL. **REAL_SIGNED_FIREBASE_TO_PG_E2E=PENDING** because these connections were invoked from isolated candidate code using mapped UIDs and not from a verified browser Firebase session through the Flask route. **MAIN_STAGING_DATABASE_WRITES=NONE, FINANCIAL_APPLY=LOCKED, PRODUCTION_RELEASE=BLOCKED**. No credentials or UIDs archived.
 
+
+- **16.58 (isolated Firebase E2E readiness):** Operator terminal: `LIVE_APPLICATION_RUNNING=PASS`, `DISPOSABLE_POSTGRES_RUNNING=PASS`, `DISPOSABLE_PG_NETWORK=none`, `CANDIDATE_IMAGE=FOUND`, `LIVE_FIREBASE_CREDENTIAL_ENV=PRESENT`, `CANDIDATE_FIREBASE_CREDENTIAL_ENV=PRESENT`, `LIVE_MOUNT_COUNT=1`, `CURRENT_ISOLATED_NETWORK=NO_EXTERNAL_ACCESS`, `REAL_FIREBASE_E2E_NETWORK=REQUIRES_DESIGN`, `STAGE16_58_PREFLIGHT=COMPLETE`. Read-only inventory only: `CONTAINERS_MODIFIED=NONE`, `CADDY_CHANGED=NO`, `DNS_CHANGED=NO`, `DATABASE_WRITES=NONE`, `FINANCIAL_APPLY=LOCKED`; production remains blocked by prior release gate. **Credentials environment-key presence does not prove that mounted credential files can be read**, and `none` network means the candidate cannot reach Firebase services during real end-to-end authentication. No secret values were stored in GitHub.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
