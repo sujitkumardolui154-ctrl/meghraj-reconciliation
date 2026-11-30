@@ -171,6 +171,14 @@
 **Next eligible gate:** R31 Stage 1F *manual private security design review*: named DBA/security reviewer inspects exact view definitions and nested dependencies privately, approves ownership mapping and actual two-user negative access tests; no DB DDL, permission grants, IAM, production release or financial writes authorized by this report.
 **QA automation:** automatic monitor remains stopped; QA checked only on explicit user request.
 
+## R31 Stage 1F — source prepared, awaiting AWS read-only preflight (2026-12-01 IST)
+
+**User instruction:** continue next eligible step. Prepared a read-only Stage 1F lexical view-scope preflight, pinned source `dce7ba0fe683c0a8738652cefe69589654242ad9`; updated B12.7 bridge allowlist and new synthetic tests. Private manual acceptance checklist available at `qa-reports/reviews/r31-stage1f-manual-security-acceptance-checklist.md` in the private reporting repository.
+**Execution evidence:** no R31 Stage 1F AWS report yet. Source-only candidate, so it confers no database schema/security certification. Automated unit test and shell syntax validation pending on AWS via user-executed command; isolated assistant runtime could not resolve GitHub raw URL for local validation.
+**Scope:** the view definitions are evaluated inside PostgreSQL read-only transaction, emitting only lexical boolean hints and never raw SQL text or record data. Whether tokens appear does not determine actual access controls. DBA/security view SQL review and two real authorized employee negative access tests remain mandatory.
+**34-task delta:** NONE. Current counts `REVIEW=9`, `PENDING=17`, `BLOCKED=8`, `PASS=0`, `QA_REUSED=0`, `FAILED=0`, `TOTAL=34`. #9, #10 and #12 remain REVIEW, #11, #15, #18, #23 and release gates BLOCKED.
+**Next authorized step:** run Stage 1F source syntax, offline privacy parser tests and one opted-in catalog-only collection using private B12.7 report publishing; preserve all financial/production locks. Automatic monitor remains paused.
+
 ## Status vocabulary
 
 - **BLOCKED:** Blocked by prerequisite or approval.
