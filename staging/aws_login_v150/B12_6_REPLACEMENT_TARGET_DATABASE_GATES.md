@@ -26,6 +26,24 @@ Run `b12_6_identify_replacement_and_db_readonly.sh` after the B12.6.1A discovery
 
 **Read-only metadata are not sufficient** to certify the report-role password, mount security, backup recoverability, production readiness or financial engine. No SQL read test is silently performed with production credentials.
 
+## Reconciliation Engine — outstanding R31 stages (integrated)
+
+The full engine **does not become live** merely because the B12.6 Personal Browser UI is replaced. The original R31 combined stage statuses must be preserved:
+
+| R31 stage | Included task | Last supported state |
+| --- | --- | --- |
+| **1. Complete AWS schema verification** | Compare actual central PostgreSQL main/staging identities, catalog columns/constraints, owner-scoping and global SHA uniqueness with approved contracts; verify reader privileges | `PENDING_AWS_READONLY_SCHEMA_CHECK` |
+| **2. Source and employee authorization** | Independently approve invoice/payment/SOL source, cutoff and Firebase employee-to-branch/tenant record mappings | `BLOCKED_EMPLOYEE_MAPPING_AND_SOURCE_APPROVAL` |
+| **3. Permanent central PostgreSQL adapter** | Implement and verify the production-bound least-privilege, Firebase-verified read-only engine/database adapter and report parity | `BLOCKED_PERMANENT_CENTRAL_PG_ADAPTER_NOT_IMPLEMENTED` |
+| **4. Security and rollback approval** | Complete exact runtime owner isolation, HTTPS/session, backup/recovery and independently approved in-place replacement/rollback | `BLOCKED_SECURITY_CHANGE_AND_ROLLBACK_NOT_APPROVED` |
+
+**Full detailed task register:** `B12_6_R31_RECONCILIATION_ENGINE_REMAINING_STAGES.md`.
+**Stage 1 metadata-only probe:** `b12_6_r31_stage1_aws_schema_readonly.sh`. It is read-only, requires authorized host PostgreSQL peer access, is NOT a complete schema certification, and must be run only on the independently identified correct AWS host. Its output cannot override the four pending stage statuses without independent review.
+
+**Deferred financial-engine release:** independently certify v2.51/v2.39 allocation rules, same-SOL waterfall, TDS HALF_UP, SBISA/SOL exceptions, source and invoice exclusions, duplicate/credit-note conflict controls, audit/idempotency, and the **23 Nov 2026 IST** new-transactions-only cutoff before any financial Apply. The R31.12 financial integration quarantine is **not lifted** by adding this checklist.
+
+**Sequence:** first B12.6.1–2 target discovery, then R31 Stage 1 read-only schema evidence, then Stage 2 approval, Stage 3 adapter implementation/QA (only when separately authorized), Stage 4 security/rollback signoff, and only then any approved release. Reuse past R31/U5J QA with exact provenance; rerun only changed boundary tests.
+
 ## Deployment separation
 
 1. **B12.6.1A:** current Docker daemon and Git checkout identity. Read-only.
