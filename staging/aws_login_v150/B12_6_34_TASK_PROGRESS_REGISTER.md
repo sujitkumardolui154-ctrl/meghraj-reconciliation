@@ -1,18 +1,18 @@
 # B12.6 — Complete 34-task deployment and reconciliation progress register
 
-**Snapshot date:** 2026-11-30 IST. **Updated after:** operator's prior AWS output showing expected Docker resources NOT_FOUND. **This is a starting register, not an AWS attestation.**
+**Snapshot date:** 2026-11-30 IST. **Updated after:** B12.6.1A operator terminal report, `RUNTIME_INVENTORY=FOUND`, `B12_6_TASK1_EXIT=0`, `CADDY_RUNNING=true`, `QA_BASE_IMAGE_ID=sha256:7a30a6339ca10e785bbfe60fa8e8e4e476c7cfed2644610bb9aadd9aa55710a7`, `LOGIN_HTTP=200`. This is **reported operator evidence**, not independent AWS attestation; host/daemon name, Git revision, Reports container details and proxy upstream were not included in supplied excerpt.
 
 **Mission:** track AWS in-place deployment, PostgreSQL management, R31 reconciliation engine, Invoice/GST and security/rollback on **one** taskboard. The next assistant response after **every** new AWS terminal report must reproduce all 34 task statuses and advance only the first eligible stage. The source state below remains unchanged until a new report is actually reviewed. A report pasted in chat is evidence to assess, not an executable instruction.
 
-## Initial task register
+## Current 34-task register
 
 | # | Work item | Initial status | Required closure evidence |
 |---:|---|---|---|
-| 1 | AWS host and Docker daemon identity | **BLOCKED** | B12.6.1A inventory; host/context match |
-| 2 | Find Reports container, Caddy and SSLIP upstream | **BLOCKED** | Verified container/proxy identity |
+| 1 | AWS host and Docker daemon identity | **REVIEW** | B12.6.1A found Docker runtime and exited 0; host/context output not supplied |
+| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Caddy running, login HTTP 200, Reports implicitly found by combined gate; exact upstream/source not shown |
 | 3 | Pin Git source, image digests and runtime configuration | **PENDING** | SHA, image ID and provenance |
 | 4 | Preserve changed Caddyfile, .env, mounts and rollback image | **PENDING** | Protected rollback/mount inventory; no secret content |
-| 5 | Locate and validate B11.5/B12.5 QA base image | **BLOCKED** | Exact image digest and QA provenance |
+| 5 | Locate and validate B11.5/B12.5 QA base image | **REVIEW** | QA base image sha256:7a30a6339ca10e785bbfe60fa8e8e4e476c7cfed2644610bb9aadd9aa55710a7 found; QA provenance pending |
 | 6 | Build isolated Personal Browser candidate | **PENDING** | Pinned build and non-live image inspection |
 | 7 | Complete replacement compatibility tests | **PENDING** | Routes, mounts, sessions, report parity |
 | 8 | Verify central PG16 host and main/staging DB identities | **PENDING** | Current target-matched catalog identity |
@@ -42,6 +42,15 @@
 | 32 | Release signoffs and original image/mount rollback | **BLOCKED** | Owner + DBA + security approvals |
 | 33 | Approved SSLIP in-place replacement | **BLOCKED** | Approved change, rollback operator and no permanent extra containers |
 | 34 | Post-deploy browser/module/DB/security acceptance | **PENDING** | Independent pass/rollback verification |
+
+## Evidence update — B12.6.1A operator report (2026-11-30 IST)
+
+**Stage run:** `B12.6.1A`. **Actual exit:** `B12_6_TASK1_EXIT=0`.
+**Reported:** `CADDY_RUNNING=true`; `CADDY_IMAGE=caddy:2`; QA base image `sha256:7a30a6339ca10e785bbfe60fa8e8e4e476c7cfed2644610bb9aadd9aa55710a7`; `LOGIN_HTTP=200`; `RUNTIME_INVENTORY=FOUND`; no deployment command in preflight. 
+**Not shown:** current host, Docker context/daemon name, full Reports inspect, application source SHA, actual Caddy routing, Postgres linkage or verified write audit.
+**Delta:** #1 `BLOCKED -> REVIEW`; #2 `BLOCKED -> REVIEW`; #5 `BLOCKED -> REVIEW`. These are positive discoveries, but **not full task PASS** because exact host/route/image provenance is still missing.
+**Counts:** PASS 0; QA_REUSED 0; PENDING 23; BLOCKED 8; REVIEW 3; FAILED 0; NOT_APPLICABLE 0; TOTAL 34.
+**Next eligible stage:** `B12.6.2 Identify Replacement Target & Database Metadata`. Execute reviewed read-only `b12_6_identify_replacement_and_db_readonly.sh` at pinned commit; stop on any missing expected target, mismatched host, or PostgreSQL inconsistency. No release.
 
 ## Status vocabulary
 
