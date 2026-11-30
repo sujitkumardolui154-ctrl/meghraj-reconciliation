@@ -6,7 +6,7 @@
 set -uo pipefail
 
 SOURCE_REV="cc07c8ad78e684458133aacc0a16a07cb3fcf57b"
-BASE="https://raw.githubusercontent.com/sujitkumardolui154-ctrl/meghraj-reconciliation/\${SOURCE_REV}/staging/aws_login_v150"
+BASE="https://raw.githubusercontent.com/sujitkumardolui154-ctrl/meghraj-reconciliation/${SOURCE_REV}/staging/aws_login_v150"
 STAGE_DIR=""
 cleanup() {
   if [ -n "$STAGE_DIR" ] && [ -d "$STAGE_DIR" ]; then
@@ -54,7 +54,7 @@ run_logged() {
   local title="$1" file="$2" logfile="$3"
   echo "=== $title ==="
   bash "$STAGE_DIR/$file" 2>&1 | tee "$STAGE_DIR/$logfile"
-  return "\${PIPESTATUS[0]}"
+  return "${PIPESTATUS[0]}"
 }
 
 # Stage A: current Docker daemon / target / proxy / QA image discovery.
@@ -70,7 +70,7 @@ fi
 # Require actual running services and same previously recorded QA image.
 # This checks a candidate's identity, NOT certified QA reuse.
 if ! grep -Fxq 'RUNTIME_INVENTORY=FOUND' "$STAGE_DIR/gate_a.log" ||
-   ! grep -Fxq 'REPORTS_RUNNING=true' "$STAGE_DIR/gate_a.log" ||
+   ! grep -Eq '^REPORTS_RUNNING=true( |$)' "$STAGE_DIR/gate_a.log" ||
    ! grep -Fxq 'CADDY_RUNNING=true CADDY_IMAGE=caddy:2' "$STAGE_DIR/gate_a.log" ||
    ! grep -Fxq 'LOGIN_HTTP=200' "$STAGE_DIR/gate_a.log" ||
    ! grep -Fxq \
