@@ -50,6 +50,10 @@
 
 - **16.56 (second non-administrator HTTPS browser session):** A second, distinct non-administrator account returned successful identity JSON from the existing `/auth/me` endpoint, with `administrator=false`; the first distinct non-admin account was previously verified. **TWO_DISTINCT_NONADMIN_BROWSER_SESSIONS=PASS**. The operator did not share signed cookies or UIDs and none were archived. **REAL_FIREBASE_TO_POSTGRES_E2E=PENDING** because the integrated owner-read route is still not live/connected to the isolated QA PG database. No application, DNS or database changes caused by this archive update.
 
+
+- **16.57A (protected mapping preparation):** Operator terminal reported `TWO_OWNER_CONNECTOR_MAPPING=PASS`, `PROTECTED_BINDING_FILE=READY`, `ORIGINAL_MAPPING_PRESERVED=YES`, `ROLE_PASSWORD_FILES=NOT_PROVISIONED`. A protected local connector mapping was prepared for two restricted test owners. Private mapping data **not committed**.
+- **16.57B (protected credentials):** Operator terminal reported `TWO_RESTRICTED_ROLE_PASSWORDS=PASS`, `PASSWORD_FILES_PERMISSION=0600`, `PASSWORDS_DISCLOSED=NONE`, `OLD_QA_ROLE_PASSWORDS=ROTATED`, `STAGE16_57B=PASS`. Password files are server-local only; **no credentials or UIDs stored in GitHub**. Real signed Firebase-to-PG E2E still pending. No live application or main/staging DB writes.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
