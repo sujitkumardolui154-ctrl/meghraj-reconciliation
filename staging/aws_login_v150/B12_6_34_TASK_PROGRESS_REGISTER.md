@@ -1,6 +1,6 @@
 # B12.6 — Complete 34-task deployment and reconciliation progress register
 
-**Snapshot date:** 2026-11-30 IST. **Updated after:** operator's B12.6 + R31 combined read-only discovery report with `COMBINED_READONLY_DISCOVERY=PASS`, `COMBINED_SCRIPT_EXIT=0`, `B12_6_COMBINED_EXIT=0`, and `R31_STAGE1_FULL_SCHEMA_CERTIFICATION=REVIEW_REQUIRED`. Historical QA reused=0, provenance not verified. Stage 2 source/employee approval remains blocked, Stage 3 permanent adapter not implemented and Stage 4 rollback/security not approved. The supplied output is a **combined decision excerpt**, not underlying catalog detail or a full AWS attestation.
+**Snapshot date:** 2026-11-30 IST. **Updated after:** operator's Stage 1B report from host `ip-172-26-4-45` (`R31_STAGE1B_EXIT=3`). PostgreSQL 16/main was accessible but the read-only catalog query failed with SQLSTATE 42883-style operator ambiguity at `text || "char"`. Historical preflight remains valid; Stage 1B SQL was fixed in GitHub, **not yet rerun on AWS**. Source checkout HEAD and Reports image ID identified; deployed source-to-image provenance, Caddy upstream, authenticated DB reader, backup restore and schema-contract approval remain unverified.
 
 **Mission:** track AWS in-place deployment, PostgreSQL management, R31 reconciliation engine, Invoice/GST and security/rollback on **one** taskboard. The next assistant response after **every** new AWS terminal report must reproduce all 34 task statuses and advance only the first eligible stage. The source state below remains unchanged until a new report is actually reviewed. A report pasted in chat is evidence to assess, not an executable instruction.
 
@@ -10,13 +10,13 @@
 |---:|---|---|---|
 | 1 | AWS host and Docker daemon identity | **REVIEW** | B12.6.1A found Docker runtime and exited 0; host/context output not supplied |
 | 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Caddy running, login HTTP 200, Reports implicitly found by combined gate; exact upstream/source not shown |
-| 3 | Pin Git source, image digests and runtime configuration | **PENDING** | SHA, image ID and provenance |
+| 3 | Pin Git source, image digests and runtime configuration | **REVIEW** | AWS checkout b10420c13ca31042ab5ebacb70d9235f31a67d49; Reports image sha256:baec5c4ef73e3fa38b78e610e1c8dff0550483799f909f0da0ffb0245d0ef02f, one mount and network identified; deployed source SHA not linked to image |
 | 4 | Preserve changed Caddyfile, .env, mounts and rollback image | **PENDING** | Protected rollback/mount inventory; no secret content |
 | 5 | Locate and validate B11.5/B12.5 QA base image | **REVIEW** | QA base image sha256:7a30a6339ca10e785bbfe60fa8e8e4e476c7cfed2644610bb9aadd9aa55710a7 found; QA provenance pending |
 | 6 | Build isolated Personal Browser candidate | **PENDING** | Pinned build and non-live image inspection |
 | 7 | Complete replacement compatibility tests | **PENDING** | Routes, mounts, sessions, report parity |
 | 8 | Verify central PG16 host and main/staging DB identities | **REVIEW** | Host PostgreSQL 16/main online and main/staging DB exist; application-to-host binding and complete schema still unverified |
-| 9 | Stage 1 AWS schema, keys and owner-scope verification | **REVIEW** | R31 combined schema catalog gate completed according to exit=0; full approved-contract comparison remains REVIEW_REQUIRED and detailed catalog output absent |
+| 9 | Stage 1 AWS schema, keys and owner-scope verification | **FAILED** | Stage 1B query error (text concatenation with pg_class.relkind internal char); SQL fix committed, AWS rerun pending; previous combined metadata PASS remains separate |
 | 10 | Authenticate reporting role and verify read-only privileges | **REVIEW** | Catalog shows role exists, LOGIN=true, SUPERUSER=false; authenticated role login/read-only grants not yet checked |
 | 11 | Verify restricted central PostgreSQL application adapter | **BLOCKED** | Reviewed, implemented and audited adapter |
 | 12 | Verify Firebase-to-DB tenant ownership / isolation | **PENDING** | Two-owner tests for multi-employee release |
@@ -69,6 +69,16 @@
 **Counts:** PASS 0; QA_REUSED 0; PENDING 19; BLOCKED 8; REVIEW 7; FAILED 0; NOT_APPLICABLE 0; TOTAL 34.
 **Next eligible action:** Collect fixed-table PostgreSQL catalog *structure only* with safe application DB binding *metadata*; compare to approved schema contract manually. Keep missing or conflicting schema under REVIEW, no schema change, no financial DML and no release.
 **Not yet proven:** explicit container image/source provenance, authenticated reader login, Caddy upstream mapping, RLS tenant isolation, actual backup/restore, contract signoff or production readiness.
+
+## Evidence update — R31 Stage 1B failed SQL catalog inspection (2026-11-30 IST)
+
+**Reported:** `HOST=ip-172-26-4-45`; `SOURCE_HEAD=b10420c13ca31042ab5ebacb70d9235f31a67d49`; `SOURCE_CHANGED_PATHS=11`; `TARGET_RUNNING=true`; `TARGET_IMAGE_ID=sha256:baec5c4ef73e3fa38b78e610e1c8dff0550483799f909f0da0ffb0245d0ef02f`; `TARGET_MOUNTS=1`; `TARGET_NETWORK_MODE=sbi_pr129_preview_net`; `CADDY_RUNNING=true`; `APP_DB_ENV_KEY_NAMES=NONE`; `CURRENT_DATABASE=sbi_reconciliation_main`; `PG_VERSION_MAJOR=16`; `R31_STAGE1B_EXIT=3`.
+**Failure:** `operator is not unique: text || "char"` at `pg_class.relkind`. A SQL-catalog inspection script defect, **not** proof of financial schema or record failure. It was executed within an explicit `BEGIN TRANSACTION READ ONLY`; SQL stopped before emitting the schema contract review lines.
+**Correction:** `b12_6_r31_schema_binding_readonly.sh` now casts `c.relkind::text` and `i.indisunique::text` to avoid ambiguous type resolution. GitHub source fix committed; not tested against live AWS yet.
+**Delta:** #3 `PENDING -> REVIEW` (source and image identities observed, provenance unverified); #9 `REVIEW -> FAILED` (read-only Stage 1B query failed, correction awaits retry).
+**Counts:** PASS 0; QA_REUSED 0; PENDING 18; BLOCKED 8; REVIEW 7; FAILED 1; NOT_APPLICABLE 0; TOTAL 34.
+**Next eligible action:** Re-run only the fixed Stage 1B script from its immutable GitHub commit after `bash -n` validation. If successful, mark #9 `REVIEW` (not PASS) until approved schema-contract comparison; if it fails again, keep #9 `FAILED` and inspect that same error. No financial Apply, traffic switch or migration.
+**Preservation:** local source has 11 modified/untracked paths and must not be cleaned/reset; Caddy and environment configuration unchanged.
 
 ## Status vocabulary
 
