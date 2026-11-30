@@ -38,6 +38,9 @@
 - **16.52:** operator reports two real Firebase UID values (not disclosed) mapped to restricted role names in **disposable PG**: `TWO_REAL_FIREBASE_OWNER_MAPPINGS=PASS`, `ISOLATED_FIXTURE_OWNER_ALIGNMENT=PASS`; no actual live app changes.
 - **16.53:** `TWO_REAL_OWNER_MAPPINGS=PASS`, `REAL_OWNER_A_RLS=PASS`, `REAL_OWNER_B_RLS=PASS`, `TEST_EXIT=0`, `STAGE16_53_DATABASE_OWNER_QA=PASS`. **TEST_METHOD=SIMULATED_ROLE_SESSION**, not real signed Firebase HTTPS session.
 
+
+- **16.54 (first attempted real signed-session test, operator terminal report):** `REAL_OWNER_1_SESSION=REVIEW`, `ERROR_CLASS=InvalidSessionCookieError`, `TEST_EXIT=1`. Account 2 was not tested in this attempt; `FIREBASE_TO_PG_E2E=PENDING`. The failure concerns the **submitted session-cookie value or session validation**; it does not reverse Stage 16.53 disposable-role RLS PASS or prove database isolation failure. No secret value was recorded; no live application/database writes occurred. Diagnose actual session issuance and cookie handling before attempting owner binding again.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
