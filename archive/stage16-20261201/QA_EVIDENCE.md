@@ -72,6 +72,9 @@
 
 - **16.60B (network-only candidate container):** Operator-reported terminal output: `SAFETY_PREFLIGHT=PASS`, `ISOLATED_CANDIDATE_STARTED=PASS`, `QA_DATABASE_NETWORK=CONNECTED`, `FIREBASE_EGRESS_NETWORK=CONNECTED`, `READONLY_CONTAINER=PASS`, `PUBLIC_PORTS=NONE`, `STAGE16_60B=PASS`, `APPLICATION_SERVING=NO`, `FIREBASE_CREDENTIALS_MOUNTED=NO`, `REAL_FIREBASE_TO_PG_E2E=PENDING`. This is a **non-serving** candidate container with internal PG plus egress Docker networks; no signed-session E2E or live app modifications were performed. `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`.
 
+
+- **16.60C (database DNS and TCP connectivity):** Operator terminal reported `DISPOSABLE_POSTGRES_DNS=PASS`, `DISPOSABLE_POSTGRES_TCP=PASS`, `EXISTING_CONNECTOR_LOCALHOST=CONFIRMED`, `NEW_CONNECTOR_HOST=sbi-stage16-31-disposable`, `STAGE16_60C=PASS`, `TEST_EXIT=0`, `CONNECTOR_CODE_CHANGED=NO`, `CONTAINERS_MODIFIED=NONE`, `LIVE_APPLICATION_CHANGED=NO`; this establishes TCP reachability from the non-serving isolated candidate network but not an authenticated database connection via its application route. **REAL_FIREBASE_TO_PG_E2E=PENDING**; no actual production changes.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
