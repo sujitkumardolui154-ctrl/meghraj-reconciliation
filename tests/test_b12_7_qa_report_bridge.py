@@ -1,6 +1,9 @@
 """B12.7 bridge offline tests: no AWS, credentials, network or financial data."""
 import importlib.util
 from pathlib import Path
+import os
+import subprocess
+import tempfile
 from unittest import TestCase, main, mock
 
 BRIDGE = Path(__file__).resolve().parents[1] / "staging/aws_login_v150/b12_7_qa_report_bridge.py"
@@ -35,6 +38,86 @@ class ReadOnlyBridgeTests(TestCase):
     def test_failed_script_cannot_pass(self):
         report = bridge.create_report("r31-stage1c", 3, "R31_STAGE1C_CATALOG_CHECK=COLLECTED", "a"*64)
         self.assertEqual(report["execution_status"], "FAILED")
+
+    def test_stage1h_strict_safe_provenance_and_no_raw_secrets(self):
+        sample = "\n".join([
+            "R31_STAGE1H_METADATA=COLLECTED",
+            "R31_STAGE1H_REPORTS_RUNNING=YES",
+            "R31_STAGE1H_CADDY_RUNNING=YES",
+            "R31_STAGE1H_IMAGE_ID_PROVENANCE=HISTORICAL_MATCH",
+            "R31_STAGE1H_SOURCE_REVISION_PROVENANCE=MISSING",
+            "R31_STAGE1H_QA_BASE_IMAGE=FOUND",
+            "R31_STAGE1H_SHARED_DOCKER_NETWORK=YES",
+            "R31_STAGE1H_REPORTS_PUBLIC_PORT=NO",
+            "R31_STAGE1H_REPORTS_READONLY_FS=NO",
+            "R31_STAGE1H_REPORTS_PRIVILEGED=NO",
+            "R31_STAGE1H_RUNTIME_USER=HISTORICAL_NONROOT_MATCH",
+            "R31_STAGE1H_DEPLOYED_SOURCE_PARITY=NOT_CERTIFIED",
+            "R31_STAGE1H_BACKEND_IDENTITY_PROPAGATION=NOT_TESTED",
+            "R31_STAGE1H_EFFECTIVE_TENANT_ISOLATION=NOT_TESTED",
+            "R31_STAGE1H_SECURITY_CONTRACT=REVIEW_REQUIRED",
+            "PGPASSWORD=never-echo",
+            "DOCKER_LABELS=never-echo",
+            "MOUNT_SOURCE=never-echo",
+        ])
+        report = bridge.create_report("r31-stage1h", 0, sample, "b" * 64)
+        self.assertEqual(report["execution_status"], "DISCOVERY_PASS")
+        self.assertEqual(report["complete_stage_certification"], "NOT_GRANTED")
+        self.assertEqual(report["safe_evidence"]["signals"]["R31_STAGE1H_SOURCE_REVISION_PROVENANCE"], "MISSING")
+        self.assertNotIn("never-echo", bridge.json.dumps(report))
+        self.assertEqual(report["production_release"], "BLOCKED")
+        for incomplete in (
+            "R31_STAGE1H_METADATA=COLLECTED",
+            sample.replace("R31_STAGE1H_SECURITY_CONTRACT=REVIEW_REQUIRED", ""),
+            sample.replace("R31_STAGE1H_REPORTS_RUNNING=YES", "R31_STAGE1H_REPORTS_RUNNING=NO"),
+        ):
+            self.assertEqual(bridge.create_report("r31-stage1h", 0, incomplete, "b"*64)["execution_status"], "REVIEW")
+        self.assertEqual(bridge.create_report("r31-stage1h", 2, sample, "b"*64)["execution_status"], "FAILED")
+
+    def test_stage1h_script_with_fake_local_docker_never_outputs_inspect_secrets(self):
+        # No real Docker/AWS used: executable is a synthetic read-only mock.
+        script = Path(__file__).resolve().parents[1] / "staging/aws_login_v150/b12_7_r31_stage1h_runtime_provenance_readonly.sh"
+        fake = '''#!/usr/bin/env python3
+import json, sys
+args=sys.argv[1:]
+if args[:1]==["info"]:
+    print("synthetic-daemon")
+elif args[:2]==["container","inspect"]:
+    name=args[2]
+    if name not in ("sbi-reports-main-6d320a1d0368","aws_lightsail-caddy-1"):
+        sys.exit(1)
+    is_app=name.startswith("sbi-reports")
+    print(json.dumps([{
+        "State":{"Running":True},
+        "Image":"sha256:baec5c4ef73e3fa38b78e610e1c8dff0550483799f909f0da0ffb0245d0ef02f",
+        "Config":{"Labels":{"org.opencontainers.image.revision":"1d3139b32949a9bb83ee2191858a12275220ca3b",
+                             "SENSITIVE_LABEL":"never-echo"},
+                  "Env":["PGPASSWORD=never-echo"],"User":"10001:10001"},
+        "HostConfig":{"ReadonlyRootfs":False,"Privileged":False},
+        "NetworkSettings":{"Networks":{"isolated_test":{"NetworkID":"never-echo"}},
+                           "Ports":{"8080/tcp":None}},
+    }]))
+elif args[:2]==["image","inspect"]:
+    print(json.dumps([{"Config":{"Labels":{}}}]))
+else:
+    sys.exit(1)
+'''
+        with tempfile.TemporaryDirectory() as td:
+            docker = Path(td) / "docker"
+            docker.write_text(fake)
+            docker.chmod(0o700)
+            environment = dict(os.environ, PATH=td + os.pathsep + os.environ.get("PATH", ""))
+            result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            result = subprocess.run(["bash", str(script)], env=environment,
+                                    capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("R31_STAGE1H_METADATA=COLLECTED", result.stdout)
+            self.assertIn("R31_STAGE1H_IMAGE_ID_PROVENANCE=HISTORICAL_MATCH", result.stdout)
+            self.assertIn("R31_STAGE1H_SOURCE_REVISION_PROVENANCE=HISTORICAL_MATCH", result.stdout)
+            self.assertIn("R31_STAGE1H_DEPLOYED_SOURCE_PARITY=NOT_CERTIFIED", result.stdout)
+            self.assertNotIn("never-echo", result.stdout + result.stderr)
+            self.assertNotIn("PGPASSWORD", result.stdout + result.stderr)
 
     def test_stage1g_source_authorization_boundary_allowlist(self):
         raw = "\n".join([
