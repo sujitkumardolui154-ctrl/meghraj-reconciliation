@@ -221,6 +221,22 @@ def state_after_cutover():
     print("R31_RESTORE_POSTCUTOVER_CADDY=PASS_NETWORK_ALIAS")
     return held,live,original_name
 
+def restore_actions(candidate_id,original_id,original_name):
+    # Pure command planning: no Docker call, no shell and no secret values.
+    check(re.fullmatch(r"[a-f0-9]{64}",candidate_id or "") is not None
+          and re.fullmatch(r"[a-f0-9]{64}",original_id or "") is not None,
+          "RESTORE_CONTAINER_ID_FORMAT_CHANGED")
+    check(candidate_id!=original_id,"RESTORE_CONTAINER_IDS_NOT_DISTINCT")
+    check(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{1,150}",
+                       original_name or "") is not None,
+          "RESTORE_ORIGINAL_NAME_UNSAFE")
+    return (
+        ("stop","--time","12",candidate_id),
+        ("rename",candidate_id,QUARANTINE),
+        ("rename",original_id,original_name),
+        ("start",original_id),
+    )
+
 def docker_change(*args):
     try:
         p=subprocess.run(("/usr/bin/docker",*args),
@@ -249,18 +265,19 @@ def restore(sha):
         check(name==name2 and held2.get("Id")==held.get("Id")
               and active2.get("Id")==active.get("Id"),
               "RESTORE_DOCKER_CONTAINERS_CHANGED_AFTER_APPROVAL")
+        commands=restore_actions(active2["Id"],held2["Id"],name)
         print("R31_RESTORE_STAGE=STOP_ONLY_PINNED_NEW_CANDIDATE")
-        docker_change("stop","--time","12",active2["Id"])
+        docker_change(*commands[0])
         # The new candidate must be fully stopped before removing it.
         stopped=inspect("container",active2["Id"])
         check((stopped.get("State") or {}).get("Running") is False,
               "RESTORE_NEW_CANDIDATE_STOP_UNVERIFIED")
         print("R31_RESTORE_STAGE=QUARANTINE_PINNED_STOPPED_CANDIDATE")
-        docker_change("rename",active2["Id"],QUARANTINE)
+        docker_change(*commands[1])
         print("R31_RESTORE_STAGE=RENAME_RETAINED_ORIGINAL")
-        docker_change("rename",held2["Id"],name)
+        docker_change(*commands[2])
         print("R31_RESTORE_STAGE=START_ORIGINAL_IMAGE")
-        docker_change("start",held2["Id"])
+        docker_change(*commands[3])
         restored=inspect("container",held2["Id"])
         check(restored.get("Image")==OLD
               and restored.get("Name","").lstrip("/")==name
@@ -298,12 +315,22 @@ def preflight(sha):
 def self_test():
     # No live Docker or secrets. Test immutable identity and that the staged
     # command sequence keeps both original and failed candidate containers.
-    steps=("stop_new","quarantine_new","rename_original","start_original")
-    check(steps==("stop_new","quarantine_new","rename_original","start_original"),
-          "RESTORE_SEQUENCE_CHANGED")
+    new_id="a"*64
+    old_id="b"*64
+    actions=restore_actions(new_id,old_id,"sbi-login-workspace")
+    check(actions==(
+       ("stop","--time","12",new_id),
+       ("rename",new_id,QUARANTINE),
+       ("rename",old_id,"sbi-login-workspace"),
+       ("start",old_id),
+    ),"RESTORE_SEQUENCE_CHANGED")
+    check(not any(a[0]=="rm" for a in actions)
+          and not any(a[0]=="stop" and old_id in a for a in actions),
+          "RESTORE_ACTIONS_NOT_RETAINING_ORIGINAL")
     check(OLD!=NEW and HOLD!=ALIAS and QUARANTINE!=HOLD
           and QUARANTINE!=ALIAS,"RESTORE_IDENTITY_CONSTANTS_INVALID")
-    print("R31_RESTORE_SOURCE_SELF_TEST=PASS_OFFLINE_RETAIN_BOTH_CONTAINERS")
+    print("R31_RESTORE_SOURCE_SELF_TEST=PASS_OFFLINE_GUARDED_COMMAND_SEQUENCE")
+    print("R31_RESTORE_RETENTION=KEEP_BOTH_CONTAINERS")
     print("R31_RESTORE_LIVE_EXECUTION=NOT_TESTED")
 
 def main():
