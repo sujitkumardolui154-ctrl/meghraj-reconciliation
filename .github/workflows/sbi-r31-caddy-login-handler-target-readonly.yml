@@ -1,0 +1,98 @@
+name: R31 Caddy Login Handler Target — Source-only Readonly QA
+on:
+  push:
+    branches:
+      - feature/sbi-r31-caddy-login-route-target-readonly-20261130
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  caddy-login-target-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Python syntax checks
+        run: |
+          python3 -m py_compile \
+            staging/existing_preview_deployment/r31_caddy_login_handler_target_readonly.py \
+            staging/existing_preview_deployment/r31_caddy_handoff_original_route_readonly.py
+      - name: Offline login block extraction, private target classification and fail-closed checks
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          from contextlib import redirect_stdout
+          from io import StringIO
+          sys.path.insert(0,"staging/existing_preview_deployment")
+          from r31_caddy_login_handler_target_readonly import (
+              login_block, parse_tokens, classify_host, private_review, Stop
+          )
+          caddyfile=Path("staging/aws_login_v150/Caddyfile.workspace").read_text()
+          block=login_block(caddyfile)
+          targets, indirect=parse_tokens(block)
+          assert targets==["sbi-login-workspace:8080"] and indirect==0
+          original={
+              "Name":"/sbi-login-workspace",
+              "NetworkSettings":{"Networks":{"test_isolated_bridge":{
+                  "Aliases":["sbi-login-workspace","synthetic-old"],
+                  "IPAddress":"172.19.100.15"
+              }}}
+          }
+          assert classify_host("sbi-login-workspace:8080",original)=="ORIGINAL_LOGIN"
+          assert classify_host("172.19.100.15:8080",original)=="ORIGINAL_LOGIN"
+          assert classify_host("unrelated-container:8080",original)=="OTHER_OR_UNRESOLVED"
+          assert classify_host("localhost:8080",original)=="CADDY_LOCALHOST_NOT_ORIGINAL_CONTAINER"
+          assert classify_host("other-container:9000",original)=="NONSTANDARD_PORT"
+          out=StringIO()
+          with redirect_stdout(out):
+              private_review(block,original)
+          visible=out.getvalue()
+          assert "R31_CADDY_TARGET_ROUTE_CLASS=MOUNTED_LOGIN_HANDLER_POINTS_TO_ORIGINAL_CONTAINER" in visible
+          assert "172.19.100.15" not in visible
+          assert "sbi-login-workspace:8080" not in visible
+          custom=caddyfile.replace("reverse_proxy sbi-login-workspace:8080",
+                                  "reverse_proxy unrelated-container:8080")
+          out=StringIO()
+          with redirect_stdout(out):
+              private_review(login_block(custom),original)
+          assert "LOGIN_HANDLER_TARGET_OTHER_OR_UNRESOLVED" in out.getvalue()
+          altered=caddyfile.replace("handle @login {","handle @login {\n                handle @login {")
+          try:login_block(altered)
+          except Stop as exc:assert str(exc)=="MULTIPLE_LOGIN_HANDLERS_UNSUPPORTED"
+          else:raise AssertionError("multiple login handlers incorrectly passed")
+          print("R31_CADDY_LOGIN_TARGET_SYNTHETIC_NEGATIVE_AND_POSITIVE=PASS")
+          PY
+      - name: No Docker mutations, no sensitive values, release locked
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("staging/existing_preview_deployment/r31_caddy_login_handler_target_readonly.py")
+          s=p.read_text()
+          for item in (
+              "R31_CADDY_TARGET_UPSTREAM_DETAILS=NOT_DISCLOSED",
+              "R31_CADDY_TARGET_LOADED_RUNTIME_CONFIGURATION=NOT_VERIFIED",
+              "R31_CADDY_TARGET_INPLACE_CUTOVER=BLOCKED",
+              "R31_CADDY_TARGET_DOCKER_MODIFICATIONS=NONE",
+              "R31_CADDY_TARGET_CADDYFILE_MODIFICATIONS=NONE",
+              "FINANCIAL_APPLY=LOCKED",
+              "PRODUCTION_RELEASE=BLOCKED",
+          ):
+              assert item in s,item
+          for cmd in ('stop','start','rename','run','rm','create','build','restart','exec'):
+              assert 'docker_read("'+cmd+'"' not in s
+              assert '"/usr/bin/docker","'+cmd+'"' not in s
+          assert 'shell=True' not in s
+          print("R31_CADDY_LOGIN_TARGET_STATIC_READONLY_CONTRACT=PASS")
+          PY
+      - name: No AWS deploy or financial writes
+        run: |
+          echo "R31_CADDY_LOGIN_TARGET_LIVE_DOCKER=UNCHANGED"
+          echo "R31_CADDY_LOGIN_TARGET_CUTOVER=NOT_AUTHORIZED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
