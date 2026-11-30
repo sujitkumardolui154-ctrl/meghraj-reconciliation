@@ -185,6 +185,16 @@ Stage 1F is a **manual DBA/security contract review** of actual financial view d
 
 **Automatic hourly monitor:** remains DISABLED as expressly requested. Financial Apply LOCKED, production release BLOCKED; no schema migration, IAM changes, privilege widening, Caddy/Docker modifications or financial DML.
 
+## Stage 1F actual private report reviewed (2026-12-01 IST)
+
+An explicit one-time QA check fetched the real PRIVATE GitHub `qa-reports/latest.json`, stage `r31-stage1f`, run `22333961c80e303a55ec437e`, timestamp `2026-11-30T18:42:38+00:00`, source commit `dce7ba0fe683c0a8738652cefe69589654242ad9`, process exit 0 and `DISCOVERY_PASS`. `R31_STAGE1F_SECURITY_CONTRACT=MANUAL_REVIEW_REQUIRED`, `R31_STAGE1F_TENANT_ISOLATION=NOT_CERTIFIED`, `R31_STAGE1F_AUTHENTICATED_READER_LOGIN=NOT_TESTED`, `R31_STAGE1F_VIEW_DEFINITIONS_DISCLOSED=NO`.
+
+Private archival/report: `qa-reports/archive/2026-12-01-r31-stage1f-22333961c80e303a55ec437e.json`. Detailed private review: `qa-reports/reviews/r31-stage1f-lexical-hints-review-20261201.md`. The source's actual `BEGIN TRANSACTION READ ONLY` and lexical-only output are verified from the pinned script. No SQL source, financial records or secrets copied to the public repo.
+
+**Stage 1G next:** named DBA/security effective view-filtering acceptance, approved Firebase/SOL owner contract, positive and negative two-user tests with synthetic nonproduction records. Do not treat keyword presence/absence as proof, nor deploy changes as part of QA.
+
+**Task board:** 9 REVIEW, 17 PENDING, 8 BLOCKED; each row still says Production **No**. Financial Apply LOCKED, production release BLOCKED. **Automatic monitoring remains disabled** at user's request.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
