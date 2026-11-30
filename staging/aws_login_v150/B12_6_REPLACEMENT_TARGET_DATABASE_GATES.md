@@ -76,6 +76,14 @@ Operator terminal decision reported `COMBINED_READONLY_DISCOVERY=PASS`, `R31_STA
 
 The catalog evidence must be reviewed against the **approved** schema contract; never auto-infer missing owner columns or alter source-hash constraints. If the approved contract is not available, keep Stage 1 `REVIEW` and continue only with approval/intake steps. Additional read-only source/QA/hash matching is required before candidate build or traffic switch.
 
+## Stage 1B retest accepted; Stage 1C schema-scope inspection pending
+
+Operator screenshot dated 2026-11-30 shows `R31_STAGE1B_RETEST_EXIT=0` and `R31_STAGE1B_CATALOG_STRUCTURE=COLLECTED`. Report-reader catalog flags indicate LOGIN true, BYPASSRLS false and CREATEDB false, but **not** authenticated read-only login. PostgreSQL 16 source views/tables were found, including `sbi.invoice_financial_summary`, `sbi.payment_financial_summary`, `sbi.payment_source_rows` and `sbi.payments`.
+
+The selected owner-column inspection did not emit `owner_uid`, `owner_id` or `tenant_id` for `import_batches`, `payment_source_rows`, `payments`. The named unique source-hash key needs its actual columns verified before claiming owner-scoped or global deduplication. The latest status is **R31 Stage 1 REVIEW**, not schema certification PASS; permanent adapter remains blocked.
+
+**Next read-only script:** `b12_6_r31_stage1c_schema_scope_readonly.sh`. It emits explicit YES/NO for selected owner columns, table RLS flags and actual index key columns within an explicit read-only transaction; no financial data values, SQL mutation or migration. Send the output to DBA/engineering review against the approved contract. Do not enable multi-employee access or automatic financial writes on the strength of a metadata check.
+
 ## Deployment separation
 
 1. **B12.6.1A:** current Docker daemon and Git checkout identity. Read-only.
