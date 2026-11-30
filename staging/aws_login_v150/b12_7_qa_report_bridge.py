@@ -36,10 +36,11 @@ STAGES = {
     "r31-stage1d": ("b12_7_r31_stage1d_readonly_security_catalog.sh", "R31_STAGE1D_DEPENDENCY_METADATA", "COLLECTED", [9, 10, 12, 15]),
     "r31-stage1e": ("b12_7_r31_stage1e_view_dependency_readonly.sh", "R31_STAGE1E_DEPENDENCY_METADATA", "COLLECTED", [9, 10, 12, 15]),
     "r31-stage1f": ("b12_7_r31_stage1f_view_scope_hints_readonly.sh", "R31_STAGE1F_LEXICAL_HINTS", "COLLECTED", [9, 10, 12, 15, 18]),
+    "r31-stage1g": ("b12_7_r31_stage1g_report_boundary_source_audit.sh", "R31_STAGE1G_PINNED_SOURCE_REVIEW", "COLLECTED", [9, 10, 12, 18]),
     "combined": ("b12_6_r31_combined_readonly_gate.sh", "COMBINED_READONLY_DISCOVERY", "PASS", [1, 2, 5, 8, 9, 10, 14, 30]),
 }
 # The combined stage is pinned at its last-reviewed commit, not SOURCE_COMMIT.
-PINNED_OVERRIDES = {"combined": "87651bb26e343f30a8c687fd7271f3db6e78641c", "r31-stage1d": "920336aaefdc5727b8f801e63d114129dc0c66a3", "r31-stage1e": "a6c90846ee57af0713a13e1d2d77694f7d84609c", "r31-stage1f": "dce7ba0fe683c0a8738652cefe69589654242ad9"}
+PINNED_OVERRIDES = {"combined": "87651bb26e343f30a8c687fd7271f3db6e78641c", "r31-stage1d": "920336aaefdc5727b8f801e63d114129dc0c66a3", "r31-stage1e": "a6c90846ee57af0713a13e1d2d77694f7d84609c", "r31-stage1f": "dce7ba0fe683c0a8738652cefe69589654242ad9", "r31-stage1g": "5ea0b3e2c3b3af63c027bb916fd196c3c17171a9"}
 SAFE_SIGNALS = {
     "RUNTIME_INVENTORY": {"FOUND", "INCOMPLETE"},
     "LOGIN_HTTP": {"200", "401", "403", "404", "500", "503", "000"},
@@ -69,6 +70,14 @@ SAFE_SIGNALS = {
     "R31_STAGE1F_TENANT_ISOLATION": {"NOT_CERTIFIED"},
     "R31_STAGE1F_AUTHENTICATED_READER_LOGIN": {"NOT_TESTED"},
     "R31_STAGE1F_VIEW_DEFINITIONS_DISCLOSED": {"NO"},
+    "R31_STAGE1G_PINNED_SOURCE_REVIEW": {"COLLECTED"},
+    "R31_STAGE1G_EXPLICIT_VIEWER_CLAIMS": {"YES", "NO"},
+    "R31_STAGE1G_HELPER_SCOPE_ARG": {"YES", "NO"},
+    "R31_STAGE1G_GATEWAY_BACKEND_FORWARD": {"YES", "NO"},
+    "R31_STAGE1G_EXPLICIT_USER_UID_FORWARD": {"YES", "NO"},
+    "R31_STAGE1G_EFFECTIVE_TENANT_ISOLATION": {"UNVERIFIED"},
+    "R31_STAGE1G_DEPLOYED_SOURCE_PARITY": {"NOT_TESTED"},
+    "R31_STAGE1G_SECURITY_CONTRACT": {"REVIEW_REQUIRED"},
     "READER_SCHEMA_USAGE": {"true", "false"},
     "COMBINED_READONLY_DISCOVERY": {"PASS"},
     "R31_STAGE1_FULL_SCHEMA_CERTIFICATION": {"REVIEW_REQUIRED"},
@@ -216,6 +225,15 @@ def create_report(stage: str, exit_code: int, raw: str, source_digest: str) -> d
         required = (len(safe["view_scope_hints"]) == 2
                     and safe["signals"].get("R31_STAGE1F_SECURITY_CONTRACT") == "MANUAL_REVIEW_REQUIRED"
                     and safe["signals"].get("R31_STAGE1F_VIEW_DEFINITIONS_DISCLOSED") == "NO")
+        expected_seen = expected_seen and required
+    if stage == "r31-stage1g":
+        required = (safe["signals"].get("R31_STAGE1G_EXPLICIT_VIEWER_CLAIMS") in ("YES","NO")
+                    and safe["signals"].get("R31_STAGE1G_HELPER_SCOPE_ARG") in ("YES","NO")
+                    and safe["signals"].get("R31_STAGE1G_GATEWAY_BACKEND_FORWARD") in ("YES","NO")
+                    and safe["signals"].get("R31_STAGE1G_EXPLICIT_USER_UID_FORWARD") in ("YES","NO")
+                    and safe["signals"].get("R31_STAGE1G_EFFECTIVE_TENANT_ISOLATION") == "UNVERIFIED"
+                    and safe["signals"].get("R31_STAGE1G_DEPLOYED_SOURCE_PARITY") == "NOT_TESTED"
+                    and safe["signals"].get("R31_STAGE1G_SECURITY_CONTRACT") == "REVIEW_REQUIRED")
         expected_seen = expected_seen and required
     result = "FAILED" if exit_code != 0 else ("DISCOVERY_PASS" if expected_seen else "REVIEW")
     return {
