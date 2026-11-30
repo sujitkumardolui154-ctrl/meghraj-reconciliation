@@ -45,8 +45,8 @@ This evidence **does not prove** that HTTPS login currently uses that mounted fi
 Use `staging/existing_preview_deployment/r31_caddy_upstream_docker_identity_readonly.py` from a clean SHA-pinned worktree. It privately:
 - Validates immutable original login, candidate image and protected original runtime backup, plus existing Caddy network/alias uniqueness and reserved rollback names;
 - Reads the already verified host-mounted Caddyfile and parses the **single simple login handler** to obtain one direct upstream endpoint, without displaying it;
-- Enumerates only **running containers attached to Caddy's existing private bridge network**, with a bounded member count and no unrelated network scan;
-- Checks whether the target matches the pinned original login, the Caddy container itself, one other running container (including the known legacy preview), multiple containers, or none; records only a finite classification, not the upstream hostname/address or container names/images.
+- Enumerates only **running containers on the Docker networks to which the existing Caddy container is actually attached**, with bounded network/member counts. This includes Caddy's original shared login network and any additional Caddy-attached private network; it does not scan unrelated networks;
+- Checks whether the target matches the pinned original login, Caddy itself, one other running container (including the known legacy preview), multiple containers across Caddy's networks, or none; reports the matching network **scope** as original shared, additional Caddy-attached, or no match, never the actual network name or endpoint.
 
 A PASS from this classification means **only** that the underlying Docker identity relationship has been determined. It does not prove live loaded Caddy routing, HTTP status, Firebase session behavior or ability to perform a stop/rename/DNS transfer. An unmatched hostname may be valid outside the shared Docker network; do not infer intrusion or breakage.
 
