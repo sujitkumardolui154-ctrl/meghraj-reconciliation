@@ -25,7 +25,7 @@
 | # | Work item | Current status | Meaning / required closure evidence | Can proceed to production? |
 |---:|---|---|---|---|
 | 1 | AWS host and Docker daemon identity | **REVIEW** | Batch A AWS GetInstance independent private-IP cross-check matches operator terminal HOSTNAME and DOCKER_DAEMON; technical host/daemon identity PASS, named operator/security custody approval still pending | **No** |
-| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Current terminal Caddyfile SITE_DOMAIN placeholder and runtime SITE_DOMAIN equal expected SSLIP; Reports and legacy Pipeline upstream tokens YES; HTTPS login 200 and anonymous protected 401 with TLS verify=0. Effective matcher/upstream flow still uncertified | **No** |
+| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Operator read-only Caddy adapt JSON PASS; previous collection emitted LOGIN/REPORT_API/BULK_REPORT=OTHER,REPORTS and PIPELINE=LEGACY,OTHER,REPORTS, but walker unions alternative nested branches and ignores route order/exclusivity. This is NOT evidence of misrouting. Existing SITE_DOMAIN env/SSLIP match and anonymous TLS probes previously verified; exact ordered matcher/group effective upstream remains uncertified | **No** |
 | 3 | Pin Git source, image digests and runtime configuration | **REVIEW** | Operator read-only Docker cp of running Reports /app/app.py returned Git blob 9c8958d025049dcc92f3af1cf077fd2664b09cf0, exactly historical 1d3139b source; current B12 source blob 50480c1edf3de661ef17ea7867bdac3c9fcd5938 differs. Exact installed source file attested; live memory not attested, B12 not deployed, build provenance and route remain open | **No** |
 | 4 | Preserve changed Caddyfile, .env, mounts and rollback image | **PENDING** | Protected rollback/mount inventory; no secret content | **No** |
 | 5 | Locate and validate B11.5/B12.5 QA base image | **REVIEW** | Stage 1H confirmed historical QA base image is present on selected daemon; exact immutable build/QA provenance and B12 compatibility remain unverified | **No** |
@@ -315,6 +315,9 @@ New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in
 
 
 ## Consolidated current terminal evidence and anti-repetition register (2026-12-01 IST)
+
+- **Operator live Caddy adapter output:** `CADDY_ADAPTED_CONFIG=PASS`; simplistic walk returned `LOGIN/REPORT_API/BULK_REPORT=OTHER,REPORTS`, `PIPELINE=LEGACY,OTHER,REPORTS`. This walker unions multiple alternative nested route branches and does not account for ordering/exclusive `handle` matcher groups; **no inference of actual misrouting or authorization exposure** is justified. New targeted check must identify ordered route group/matcher topology without displaying raw Caddyfile, environment values or secrets. Route acceptance remains NOT CERTIFIED.
+
 
 - **Actual AWS installed source check:** Operator executed read-only `docker cp` of `sbi-reports-main-6d320a1d0368:/app/app.py`, locally computed Git blob `9c8958d025049dcc92f3af1cf077fd2664b09cf0`, identical to historical original Reports commit `1d3139b32949a9bb83ee2191858a12275220ca3b`. Current pinned B12 feature source app blob is `50480c1edf3de661ef17ea7867bdac3c9fcd5938` and differs; **B12 is NOT deployed**. `LIVE_MODULE_MEMORY=NOT_ATTESTED`. Preserve original Reports/Caddy and do not rerun this source-provenance check without a release/change.
 
