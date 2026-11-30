@@ -97,6 +97,19 @@
 
 **After future private report becomes accessible:** use the connected GitHub app to fetch `qa-reports/latest.json` from the approved private report repository, verify its stage, timestamps/source commit, script exit, approved signals and QA provenance, then refresh the **same 34-row register**. A bridge status `DISCOVERY_PASS` is not independent production or database schema certification. Financial Apply remains LOCKED and release BLOCKED.
 
+## B12.8 — Auxiliary SSM remote command setup (AWS control-plane preflight)
+
+**Source:** live read-only AWS API checks on 2026-11-30 IST (Lightsail `GetInstance`, Systems Manager `DescribeInstanceInformation` and `DescribeActivations`, IAM `ListRoles`, STS `GetCallerIdentity`). **No AWS resources changed.**
+
+- `LIGHTSAIL=sbi-reconciliation-stage`, `REGION=ap-south-1`, `BLUEPRINT=ubuntu_24_04`, `STATE=running`.
+- `SSM_MANAGED_NODES=0`; `HYBRID_ACTIVATIONS=0`.
+- `SSM_HYBRID_AGENT_ROLE=NOT_FOUND` in relevant IAM role inventory.
+- AWS plugin caller reports **account root identity**; avoid remote command privileges through root. Separate restricted principal/security approval required.
+- Local agent/SSM status still `NOT_TESTED`; no activation codes generated or handled.
+- Read-only local preflight `b12_8_ssm_agent_readonly_preflight.sh` and setup runbook committed to a B12.8 source branch; they are **not** proof of server-side execution or approval.
+- B12.8 hybrid SSM remote commands can run as root on Linux; grant SendCommand only to approved operator, custom restricted document and exact managed-node identity. Unattended financial Apply, schema migration and release remain blocked.
+- **All existing 34 task statuses are unchanged** by B12.8 documentation/read-only AWS inventory. The R31 schema and private QA bridge remain separate outstanding work.
+
 ## Status vocabulary
 
 - **BLOCKED:** Blocked by prerequisite or approval.
