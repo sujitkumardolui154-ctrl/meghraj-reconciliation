@@ -63,6 +63,9 @@
 
 - **16.59 / 16.59R / 16.59S / 16.59T (disposable Docker network remediation):** The new labeled internal Docker bridge network `sbi_stage16_qa_db_net` was created with `Internal=true` and initially zero members. Docker refused attachment while the disposable PostgreSQL container was on `network=none` (`container cannot be connected to multiple networks with one of the networks in private (none) mode`). Operator then reported `NONE_NETWORK_DISCONNECTED=PASS`, `INTERNAL_NETWORK_ATTACHED=PASS`, `POSTGRES_READY=PASS`, `STAGE16_59T=PASS`. Disposable container/database NOT deleted or recreated, no changes to live application, Caddy, DNS, main or staging database. **Post-change data/RLS preservation not yet reverified**; Firebase external reachability and signed-session E2E still pending. `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`.
 
+
+- **16.59U (post-network-change integrity):** Operator terminal reported `DATABASE_AND_RLS_INTEGRITY=PASS`, `OWNER_A_ISOLATION=PASS`, `OWNER_B_ISOLATION=PASS`, `TEST_EXIT=0`, `STAGE16_59U=PASS`. This rechecks disposable database owner mappings and 4 forced-RLS tables after Docker network recovery under **simulated PostgreSQL role sessions**. `REAL_FIREBASE_E2E=PENDING`; no live application or main/staging database writes. `FINANCIAL_APPLY=LOCKED` and `PRODUCTION_RELEASE=BLOCKED`.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
