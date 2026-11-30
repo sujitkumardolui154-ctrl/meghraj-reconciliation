@@ -34,10 +34,11 @@ STAGES = {
     "r31-stage1b": ("b12_6_r31_schema_binding_readonly.sh", "R31_STAGE1B_CATALOG_STRUCTURE", "COLLECTED", [3, 8, 9, 10]),
     "r31-stage1c": ("b12_6_r31_stage1c_schema_scope_readonly.sh", "R31_STAGE1C_CATALOG_CHECK", "COLLECTED", [9, 12, 15]),
     "r31-stage1d": ("b12_7_r31_stage1d_readonly_security_catalog.sh", "R31_STAGE1D_DEPENDENCY_METADATA", "COLLECTED", [9, 10, 12, 15]),
+    "r31-stage1e": ("b12_7_r31_stage1e_view_dependency_readonly.sh", "R31_STAGE1E_DEPENDENCY_METADATA", "COLLECTED", [9, 10, 12, 15]),
     "combined": ("b12_6_r31_combined_readonly_gate.sh", "COMBINED_READONLY_DISCOVERY", "PASS", [1, 2, 5, 8, 9, 10, 14, 30]),
 }
 # The combined stage is pinned at its last-reviewed commit, not SOURCE_COMMIT.
-PINNED_OVERRIDES = {"combined": "87651bb26e343f30a8c687fd7271f3db6e78641c", "r31-stage1d": "920336aaefdc5727b8f801e63d114129dc0c66a3"}
+PINNED_OVERRIDES = {"combined": "87651bb26e343f30a8c687fd7271f3db6e78641c", "r31-stage1d": "920336aaefdc5727b8f801e63d114129dc0c66a3", "r31-stage1e": "a6c90846ee57af0713a13e1d2d77694f7d84609c"}
 SAFE_SIGNALS = {
     "RUNTIME_INVENTORY": {"FOUND", "INCOMPLETE"},
     "LOGIN_HTTP": {"200", "401", "403", "404", "500", "503", "000"},
@@ -59,6 +60,10 @@ SAFE_SIGNALS = {
     "R31_STAGE1D_SCHEMA_CONTRACT": {"REVIEW_REQUIRED"},
     "R31_STAGE1D_AUTHENTICATED_READER_LOGIN": {"NOT_TESTED"},
     "R31_STAGE1D_OWNER_ISOLATION": {"NOT_CERTIFIED"},
+    "R31_STAGE1E_DEPENDENCY_METADATA": {"COLLECTED"},
+    "R31_STAGE1E_SECURITY_CONTRACT": {"REVIEW_REQUIRED"},
+    "R31_STAGE1E_AUTHENTICATED_READER_LOGIN": {"NOT_TESTED"},
+    "READER_SCHEMA_USAGE": {"true", "false"},
     "COMBINED_READONLY_DISCOVERY": {"PASS"},
     "R31_STAGE1_FULL_SCHEMA_CERTIFICATION": {"REVIEW_REQUIRED"},
     "QA_REUSE_PROVENANCE": {"NOT_VERIFIED"},
@@ -89,6 +94,9 @@ def extract_safe(raw: str) -> dict:
     view_options = {}
     policy_counts = {}
     dependency_counts = {}
+    view_owner_flags = {}
+    view_relation_counts = {}
+    view_function_dep_counts = {}
     dropped = 0
     for line in raw.splitlines():
         if len(line) > 400:
@@ -138,6 +146,21 @@ def extract_safe(raw: str) -> dict:
         if name in ("SOURCE_FK_COUNT", "TARGET_FK_COUNT", "OWNER_MAPPING_NAME_CANDIDATES_COUNT") and re.fullmatch(r"[0-9]{1,5}", value):
             dependency_counts[name] = int(value)
             continue
+        if name == "VIEW_OWNER_FLAGS":
+            match = re.fullmatch(r"(invoice_financial_summary|payment_financial_summary):SUPERUSER=(true|false|UNKNOWN):BYPASSRLS=(true|false|UNKNOWN):READER_IS_OWNER=(true|false)", value)
+            if match:
+                view_owner_flags[match.group(1)] = {"superuser":match.group(2), "bypassrls":match.group(3), "reader_is_owner": match.group(4) == "true"}
+                continue
+        if name == "VIEW_RELATION_COUNTS":
+            match = re.fullmatch(r"(invoice_financial_summary|payment_financial_summary):KNOWN=([0-9]{1,4}):OTHER=([0-9]{1,4})", value)
+            if match:
+                view_relation_counts[match.group(1)] = {"known":int(match.group(2)), "other":int(match.group(3))}
+                continue
+        if name == "VIEW_FUNCTION_DEP_COUNT":
+            match = re.fullmatch(r"(invoice_financial_summary|payment_financial_summary):([0-9]{1,4})", value)
+            if match:
+                view_function_dep_counts[match.group(1)] = int(match.group(2))
+                continue
         dropped += 1
     return {
         "signals": signals,
@@ -149,6 +172,9 @@ def extract_safe(raw: str) -> dict:
         "view_options": view_options,
         "policy_counts": policy_counts,
         "dependency_counts": dependency_counts,
+        "view_owner_flags": view_owner_flags,
+        "view_relation_counts": view_relation_counts,
+        "view_function_dep_counts": view_function_dep_counts,
         "non_allowlisted_line_count": dropped,
     }
 
@@ -159,6 +185,12 @@ def create_report(stage: str, exit_code: int, raw: str, source_digest: str) -> d
     if stage == "r31-stage1d":
         required = (len(safe["access_grants"]) == 5 and len(safe["view_options"]) == 2
                     and len(safe["policy_counts"]) == 3 and len(safe["dependency_counts"]) == 3)
+        expected_seen = expected_seen and required
+    if stage == "r31-stage1e":
+        required = (len(safe["view_owner_flags"]) == 2
+                    and len(safe["view_relation_counts"]) == 2
+                    and len(safe["view_function_dep_counts"]) == 2
+                    and "READER_SCHEMA_USAGE" in safe["signals"])
         expected_seen = expected_seen and required
     result = "FAILED" if exit_code != 0 else ("DISCOVERY_PASS" if expected_seen else "REVIEW")
     return {
