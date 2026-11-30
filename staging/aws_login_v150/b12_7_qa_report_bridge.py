@@ -33,10 +33,11 @@ STAGES = {
     "r31-schema": ("b12_6_r31_stage1_aws_schema_readonly.sh", "R31_STAGE1_CATALOG_METADATA", "COLLECTED", [9, 10]),
     "r31-stage1b": ("b12_6_r31_schema_binding_readonly.sh", "R31_STAGE1B_CATALOG_STRUCTURE", "COLLECTED", [3, 8, 9, 10]),
     "r31-stage1c": ("b12_6_r31_stage1c_schema_scope_readonly.sh", "R31_STAGE1C_CATALOG_CHECK", "COLLECTED", [9, 12, 15]),
+    "r31-stage1d": ("b12_7_r31_stage1d_readonly_security_catalog.sh", "R31_STAGE1D_DEPENDENCY_METADATA", "COLLECTED", [9, 10, 12, 15]),
     "combined": ("b12_6_r31_combined_readonly_gate.sh", "COMBINED_READONLY_DISCOVERY", "PASS", [1, 2, 5, 8, 9, 10, 14, 30]),
 }
 # The combined stage is pinned at its last-reviewed commit, not SOURCE_COMMIT.
-PINNED_OVERRIDES = {"combined": "87651bb26e343f30a8c687fd7271f3db6e78641c"}
+PINNED_OVERRIDES = {"combined": "87651bb26e343f30a8c687fd7271f3db6e78641c", "r31-stage1d": "920336aaefdc5727b8f801e63d114129dc0c66a3"}
 SAFE_SIGNALS = {
     "RUNTIME_INVENTORY": {"FOUND", "INCOMPLETE"},
     "LOGIN_HTTP": {"200", "401", "403", "404", "500", "503", "000"},
@@ -54,6 +55,10 @@ SAFE_SIGNALS = {
     "R31_STAGE1C_CATALOG_CHECK": {"COLLECTED"},
     "R31_STAGE1C_SCHEMA_CONTRACT": {"REVIEW_REQUIRED"},
     "R31_STAGE1C_ADAPTER_BINDING": {"NOT_TESTED"},
+    "R31_STAGE1D_DEPENDENCY_METADATA": {"COLLECTED"},
+    "R31_STAGE1D_SCHEMA_CONTRACT": {"REVIEW_REQUIRED"},
+    "R31_STAGE1D_AUTHENTICATED_READER_LOGIN": {"NOT_TESTED"},
+    "R31_STAGE1D_OWNER_ISOLATION": {"NOT_CERTIFIED"},
     "COMBINED_READONLY_DISCOVERY": {"PASS"},
     "R31_STAGE1_FULL_SCHEMA_CERTIFICATION": {"REVIEW_REQUIRED"},
     "QA_REUSE_PROVENANCE": {"NOT_VERIFIED"},
@@ -80,6 +85,10 @@ def extract_safe(raw: str) -> dict:
     rls_flags = {}
     index_keys = {}
     index_meta = {}
+    access_grants = {}
+    view_options = {}
+    policy_counts = {}
+    dependency_counts = {}
     dropped = 0
     for line in raw.splitlines():
         if len(line) > 400:
@@ -111,6 +120,24 @@ def extract_safe(raw: str) -> dict:
             if match and match.group(2) in INDEX_KEYS:
                 index_keys[match.group(1)] = match.group(2)
                 continue
+        if name == "RELATION_GRANTS":
+            match = re.fullmatch(r"(import_batches|payment_source_rows|payments|invoice_financial_summary|payment_financial_summary):SELECT=(true|false):INSERT=(true|false):UPDATE=(true|false):DELETE=(true|false)", value)
+            if match:
+                access_grants[match.group(1)] = {"select": match.group(2) == "true", "insert": match.group(3) == "true", "update": match.group(4) == "true", "delete": match.group(5) == "true"}
+                continue
+        if name == "VIEW_OPTIONS":
+            match = re.fullmatch(r"(invoice_financial_summary|payment_financial_summary):INVOKER=(true|false):BARRIER=(true|false)", value)
+            if match:
+                view_options[match.group(1)] = {"security_invoker":match.group(2) == "true", "security_barrier":match.group(3) == "true"}
+                continue
+        if name == "POLICY_COUNT":
+            match = re.fullmatch(r"(import_batches|payment_source_rows|payments):([0-9]{1,3})", value)
+            if match:
+                policy_counts[match.group(1)] = int(match.group(2))
+                continue
+        if name in ("SOURCE_FK_COUNT", "TARGET_FK_COUNT", "OWNER_MAPPING_NAME_CANDIDATES_COUNT") and re.fullmatch(r"[0-9]{1,5}", value):
+            dependency_counts[name] = int(value)
+            continue
         dropped += 1
     return {
         "signals": signals,
@@ -118,6 +145,10 @@ def extract_safe(raw: str) -> dict:
         "rls_flags": rls_flags,
         "source_sha_index": index_meta,
         "source_sha_index_keys": [index_keys[k] for k in sorted(index_keys, key=int)],
+        "access_grants": access_grants,
+        "view_options": view_options,
+        "policy_counts": policy_counts,
+        "dependency_counts": dependency_counts,
         "non_allowlisted_line_count": dropped,
     }
 
@@ -125,6 +156,10 @@ def create_report(stage: str, exit_code: int, raw: str, source_digest: str) -> d
     expected_name, expected_value = STAGES[stage][1:3]
     safe = extract_safe(raw)
     expected_seen = safe["signals"].get(expected_name) == expected_value
+    if stage == "r31-stage1d":
+        required = (len(safe["access_grants"]) == 5 and len(safe["view_options"]) == 2
+                    and len(safe["policy_counts"]) == 3 and len(safe["dependency_counts"]) == 3)
+        expected_seen = expected_seen and required
     result = "FAILED" if exit_code != 0 else ("DISCOVERY_PASS" if expected_seen else "REVIEW")
     return {
         "schema_version": 1,
