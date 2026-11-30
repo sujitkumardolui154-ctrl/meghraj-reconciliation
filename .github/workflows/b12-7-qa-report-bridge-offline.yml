@@ -1,0 +1,29 @@
+name: B12.7 QA reporting bridge offline safety
+on:
+  push:
+    paths:
+      - 'staging/aws_login_v150/b12_7_qa_report_bridge.py'
+      - 'tests/test_b12_7_qa_report_bridge.py'
+      - '.github/workflows/b12-7-qa-report-bridge-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile reporting bridge
+        run: python3 -m py_compile staging/aws_login_v150/b12_7_qa_report_bridge.py
+      - name: Run synthetic self-test
+        run: python3 staging/aws_login_v150/b12_7_qa_report_bridge.py self-test
+      - name: Run security unit tests
+        run: python3 -m unittest discover -s tests -p test_b12_7_qa_report_bridge.py -v
