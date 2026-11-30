@@ -1,0 +1,59 @@
+name: R31 Stage4 Original Container Restore — Source Only
+on:
+  push:
+    branches:
+      - feature/sbi-r31-retained-original-restore-operator-source-20261130
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-restore-source-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Parse rollback operator and prerequisite modules
+        run: |
+          python3 -m py_compile \
+            staging/existing_preview_deployment/r31_original_container_restore_operator.py \
+            staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py \
+            staging/existing_preview_deployment/r31_retained_original_container_rollback_feasibility_readonly.py
+      - name: Offline pure command-plan self-test (NO docker)
+        run: |
+          python3 staging/existing_preview_deployment/r31_original_container_restore_operator.py --mode self-test
+      - name: Preserve immutable original AWS UI source parity
+        run: |
+          python3 staging/existing_preview_deployment/test_r31_dbstatus_original_ui_source_parity.py
+      - name: Prevent release from CI and require approval in executable path
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("staging/existing_preview_deployment/r31_original_container_restore_operator.py").read_text()
+          required=[
+            'AUTHORIZE_R31_RESTORE_RETAINED_ORIGINAL_ONLY',
+            'RESTORE_CANDIDATE_QUARANTINE_SLOT_OCCUPIED',
+            'RESTORE_POSTCUTOVER_ORIGINAL=PASS_STOPPED_INTACT',
+            'RESTORE_CADDY_HTTPS_LOGIN=REQUIRES_SEPARATE_EXTERNAL_CHECK',
+            'R31_RESTORE_EXECUTABLE_ROLLBACK=SOURCE_ONLY_NOT_EXECUTED',
+            'FINANCIAL_APPLY=LOCKED',
+            'PRODUCTION_RELEASE=BLOCKED'
+          ]
+          for item in required:
+            assert item in s,item
+          assert 'docker_change(*commands[0])' in s
+          assert 'docker_change(*commands[1])' in s
+          assert 'docker_change(*commands[2])' in s
+          assert 'docker_change(*commands[3])' in s
+          assert 'docker_change("rm"' not in s
+          assert 'os.system(' not in s and 'shell=True' not in s
+          print('R31_RESTORE_OPERATOR_APPROVAL_AND_RETENTION_SOURCE=PASS')
+          PY
+          echo "R31_RESTORE_OPERATOR_AWS_MUTATIONS=NONE"
+          echo "R31_RESTORE_LIVE_EXECUTION=NOT_TESTED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
