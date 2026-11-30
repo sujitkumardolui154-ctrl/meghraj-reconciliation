@@ -61,9 +61,7 @@ def config_from_live_caddy(caddy):
     mounts=caddy.get("Mounts") or []
     matched=[m for m in mounts if type(m) is dict and
              m.get("Destination")==CONFIG_DEST]
-    ensure(len(matched)==1 and matched[0].get("Type")=="bind"
-           and matched[0].get("RW") is False or
-           (len(matched)==1 and matched[0].get("Type")=="bind"),
+    ensure(len(matched)==1 and matched[0].get("Type")=="bind",
            "CADDY_CONFIG_MOUNT_MISSING")
     # The Caddy bind may be RW historically; only reading it.
     source=matched[0].get("Source")
