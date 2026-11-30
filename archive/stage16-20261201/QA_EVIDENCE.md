@@ -69,6 +69,9 @@
 
 - **16.60A (isolated Firebase outbound network creation):** Operator terminal reported `DATABASE_NETWORK_PREFLIGHT=PASS`, `FIREBASE_EGRESS_NETWORK=READY`, `DATABASE_NETWORK=ISOLATED`, `STAGE16_60A=PASS`, `APPLICATION_CONTAINER_CREATED=NO`, `PUBLIC_PORTS_ADDED=NONE`, `EXISTING_CONTAINERS_MODIFIED=NONE`. **The second Docker network exists but no isolated application has been attached or started at this stage.** External Firebase authentication, isolated route integration, and signed session→PostgreSQL E2E still pending. `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`.
 
+
+- **16.60B (network-only candidate container):** Operator-reported terminal output: `SAFETY_PREFLIGHT=PASS`, `ISOLATED_CANDIDATE_STARTED=PASS`, `QA_DATABASE_NETWORK=CONNECTED`, `FIREBASE_EGRESS_NETWORK=CONNECTED`, `READONLY_CONTAINER=PASS`, `PUBLIC_PORTS=NONE`, `STAGE16_60B=PASS`, `APPLICATION_SERVING=NO`, `FIREBASE_CREDENTIALS_MOUNTED=NO`, `REAL_FIREBASE_TO_PG_E2E=PENDING`. This is a **non-serving** candidate container with internal PG plus egress Docker networks; no signed-session E2E or live app modifications were performed. `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
