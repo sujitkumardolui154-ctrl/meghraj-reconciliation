@@ -293,6 +293,16 @@ New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in
 
 **Locks:** `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`; `SCHEMA_MIGRATION=NOT_AUTHORIZED`; `AUTOMATIC_MONITOR=DISABLED`.
 
+## B12.6 consolidated 21-REVIEW closure intake (2026-12-01 IST)
+
+**User priority:** resolve all existing 21 REVIEW cases before proceeding with the five PENDING tasks (other than safe prerequisite inventory). Separate verified historical-source partial evidence from full task acceptance. **Private task-by-task acceptance matrix**: `sbi-qa-report-private/qa-reports/reviews/b12-6-21-review-closure-matrix-20261201.md`; no private data or secrets copied to this public register.
+
+**New independent AWS read-only discovery:** `GetCallerIdentity`, Lightsail `GetInstances`, `GetInstance`, `GetInstanceSnapshots` and EC2 `DescribeInstances` all returned successfully in the available AWS connection. Lightsail `sbi-reconciliation-stage` is RUNNING in Mumbai region `ap-south-1a`; its static public address matches the existing SSLIP endpoint. One pre-Tailscale Lightsail instance snapshot dated 2026-11-29 IST is AVAILABLE. **This does not establish PostgreSQL main/staging backup restoration, S3 parity, or an independently validated Docker host/image-to-application link.**
+
+**Current closure sequence:** **Batch A** (#1,#2,#3,#5,#14,#30) AWS image/Caddy/host/backup provenance; **Batch B** (#8,#9,#10,#14) central PostgreSQL read-only schema/reader + DBA review; **Batch C** (#12,#24,#28,#31) approved real Firebase/SOL isolation and denial tests; **Batch D** (#13,#20,#21,#22,#28,#29) independent SBI master/payment/finance accuracy; **Batch E** (#25,#26,#27,#29,#30) changed B12 invoice/credit/UI/report compatibility. Each batch must preserve each task's separate acceptance contract and **fail closed** on missing evidence; passing a component is not full-task PASS. If named approval is required, do not initiate protected live tests until approval. Tasks #4/#6/#7/#16/#34 and all BLOCKED tasks remain unchanged.
+
+**Evidence delta only:** #1 and #14 received additional read-only AWS discovery; **no whole task status changed**. 21 REVIEW, 5 PENDING, 8 BLOCKED, 0 PASS, 0 QA_REUSED, 34 total; every task remains Production No. Financial Apply LOCKED; production release BLOCKED; schema migration NOT_AUTHORIZED; automatic QA monitoring DISABLED.
+
 ## Status vocabulary
 
 The mandatory three-column **Status | Meaning | Can proceed to production?** rules above are the authoritative vocabulary. Do not substitute abbreviated status labels for production approval.
