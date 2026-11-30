@@ -164,6 +164,14 @@ The report-reader role has SELECT on only the named financial summary views; no 
 
 **After Stage 1E:** independent DBA/security approved review of actual view query and owner-scoping contract in a private location, not migration or production release. No widening grants, RLS activation or report view replacement from this source-only inspection.
 
+## R31 Stage 1E fetched manually / Stage 1F private security review (2026-12-01 IST)
+
+On explicit operator request, fetched `qa-reports/latest.json` through the connected PRIVATE GitHub app: `r31-stage1e`, `run_id=c3e4983f0dac27486f975b58`, process exit 0, `DISCOVERY_PASS`, contract `NOT_GRANTED`. Archived private report `qa-reports/archive/2026-12-01-r31-stage1e-c3e4983f0dac27486f975b58.json`. Privileged financial-view owner flags and dependency findings are reviewed at `qa-reports/reviews/r31-stage1e-view-ownership-review-20261201.md`; **do not copy these security details into PUBLIC source repository**.
+
+Stage 1F is a **manual DBA/security contract review** of actual financial view definitions and direct-view tenant access before any remediation. Read-only catalog collection alone cannot certify view filtering or tenant ownership. Stage 1F does not authorize installing or executing SQL migration, modifying roles, setting RLS, or running financial Apply.
+
+**Automatic monitor remains intentionally DISABLED** as the user requested; the GitHub bridge is on-demand. Never reenable monitoring without a new user request.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
