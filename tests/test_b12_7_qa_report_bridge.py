@@ -39,6 +39,61 @@ class ReadOnlyBridgeTests(TestCase):
         report = bridge.create_report("r31-stage1c", 3, "R31_STAGE1C_CATALOG_CHECK=COLLECTED", "a"*64)
         self.assertEqual(report["execution_status"], "FAILED")
 
+    def test_stage1j_sanitized_entrypoint_report(self):
+        lines = [
+            "R31_STAGE1J_ENTRYPOINT_METADATA=COLLECTED",
+            "R31_STAGE1J_REPORTS_RUNNING=YES",
+            "R31_STAGE1J_RUNTIME_ENTRYPOINT_CLASS=AWS_PHASE1_APP",
+            "R31_STAGE1J_IMAGE_ENTRYPOINT_CLASS=AWS_PHASE1_APP",
+            "R31_STAGE1J_ENTRYPOINT_CLASS_MATCH=YES",
+            "R31_STAGE1J_ACTIVE_MODULE_BYTES=NOT_ATTESTED",
+            "R31_STAGE1J_CADDY_UPSTREAM_ROUTE=NOT_TESTED",
+            "R31_STAGE1J_EMPLOYEE_UID_SOL_SCOPE=NOT_TESTED",
+            "R31_STAGE1J_SECURITY_CONTRACT=MANUAL_REVIEW_REQUIRED",
+            "SENSITIVE_DOCKER_CMD=DO_NOT_PUBLISH",
+            "AUTH_COOKIE=DO_NOT_PUBLISH",
+        ]
+        report = bridge.create_report("r31-stage1j", 0, "\n".join(lines), "b"*64)
+        self.assertEqual(report["execution_status"], "DISCOVERY_PASS")
+        self.assertEqual(report["complete_stage_certification"], "NOT_GRANTED")
+        self.assertEqual(report["safe_evidence"]["signals"]["R31_STAGE1J_RUNTIME_ENTRYPOINT_CLASS"], "AWS_PHASE1_APP")
+        self.assertNotIn("DO_NOT_PUBLISH", bridge.json.dumps(report))
+        self.assertEqual(bridge.create_report("r31-stage1j", 0, "\n".join(lines[:-3]), "b"*64)["execution_status"], "REVIEW")
+        self.assertEqual(bridge.create_report("r31-stage1j", 9, "\n".join(lines), "b"*64)["execution_status"], "FAILED")
+
+    def test_stage1j_script_fake_docker_entrypoint_no_raw_arguments(self):
+        script = Path(__file__).resolve().parents[1] / "staging/aws_login_v150/b12_7_r31_stage1j_entrypoint_readonly.sh"
+        fake = '''#!/usr/bin/env python3
+import json,sys
+args=sys.argv[1:]
+if args[:1]==["info"]:
+    print("fake")
+elif args[:2] == ["container","inspect"]:
+    print(json.dumps([{
+      "Image":"sha256:fake",
+      "State":{"Running":True},
+      "Config":{"Entrypoint":None,"Cmd":["gunicorn","--bind","0.0.0.0:8080","app:app","TOP_SECRET_ARG"]}
+    }]))
+elif args[:2] == ["image","inspect"]:
+    print(json.dumps([{"Config":{
+      "Entrypoint":None,"Cmd":["gunicorn","--bind","0.0.0.0:8080","app:app","TOP_SECRET_ARG"]
+    }}]))
+else:
+    sys.exit(1)
+'''
+        with tempfile.TemporaryDirectory() as td:
+            docker=Path(td)/"docker"
+            docker.write_text(fake)
+            docker.chmod(0o700)
+            env=dict(os.environ, PATH=td+os.pathsep+os.environ.get("PATH",""))
+            syntax=subprocess.run(["bash","-n",str(script)],capture_output=True,text=True)
+            self.assertEqual(syntax.returncode,0,syntax.stderr)
+            proc=subprocess.run(["bash",str(script)],env=env,capture_output=True,text=True,timeout=30)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            self.assertIn("R31_STAGE1J_RUNTIME_ENTRYPOINT_CLASS=AWS_PHASE1_APP",proc.stdout)
+            self.assertIn("R31_STAGE1J_ENTRYPOINT_CLASS_MATCH=YES",proc.stdout)
+            self.assertNotIn("TOP_SECRET_ARG",proc.stdout+proc.stderr)
+
     def test_stage1h_strict_safe_provenance_and_no_raw_secrets(self):
         sample = "\n".join([
             "R31_STAGE1H_METADATA=COLLECTED",
