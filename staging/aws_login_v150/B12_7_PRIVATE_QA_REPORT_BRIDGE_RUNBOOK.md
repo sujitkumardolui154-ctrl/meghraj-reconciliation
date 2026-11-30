@@ -229,6 +229,18 @@ Verified differential: U5J.28C 17/19 selected files SHA-identical to B12 source,
 
 **Next single required step:** R31 Stage 1H read-only AWS source/image/runtime identity proof, then targeted drift-only tests for changed UI/app and effective two-owner authorization once separately approved. Preserve `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`, `AUTOMATIC_MONITOR=DISABLED`.
 
+## R31 Stage 1H — live Docker provenance read-only check prepared (2026-12-01 IST)
+
+**Purpose:** verify the historical Reports/Caddy runtime identity on the actual AWS Docker daemon before reusing historical QA. Do not mistake a nearby Git checkout, image tag or a source-only QA image for currently deployed code.
+
+**Stage source:** `b12_7_r31_stage1h_runtime_provenance_readonly.sh` pinned at immutable source commit `360b6c66754422924a68f77c409490c81004e61b`. B12.7 report-bridge allows `r31-stage1h` with strict fixed-signal parser, and fails incomplete metadata. Source captures Docker inspect JSON in process memory, **only printing fixed enums** for Reports/Caddy running state, historical image ID/source label matching, presence of the B11.5 QA base, shared Docker network, public container port, filesystem read-only and privilege flags, and expected non-root user. It **does not** read data/credentials, print raw labels or environment, execute in container, alter Docker, Caddy or AWS, or query PostgreSQL. Docker may be accessed by user's existing privileges or noninteractive `sudo -n` fallback, as authorized in earlier preflights.
+
+**Real limitation:** `DISCOVERY_PASS` only means metadata were collected and both expected services appeared running. It is not source-parity certification, not proof that B12 candidate is deployed, not proof of tenant isolation, and not proof of application-level Firebase UID/SOL forwarding. Those gates remain `NOT_CERTIFIED` / `NOT_TESTED` until a private named reviewer confirms actual runtime code and access behavior.
+
+**Synthetic validation:** GitHub Actions [run 46491695187](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/46491695187), commit `d971595b487fade328996e2d9f8341d6e92f6355`, concluded SUCCESS; bridge privacy tests and fake-Docker runtime safety test passed. **No Stage 1H real AWS report yet.** Private checklist `qa-reports/reviews/r31-stage1h-runtime-provenance-review-20261201.md` in the private QA repo.
+
+**Production locks:** Financial Apply LOCKED; production release BLOCKED; migration NOT_AUTHORIZED; automatic QA monitor DISABLED. Update all 34 tasks only after real evidence review. Current status: 21 REVIEW, 5 PENDING, 8 BLOCKED. Every task's production eligibility remains No.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
