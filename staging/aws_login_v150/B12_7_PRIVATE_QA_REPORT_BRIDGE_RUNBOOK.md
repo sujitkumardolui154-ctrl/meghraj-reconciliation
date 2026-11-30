@@ -253,6 +253,16 @@ Stage 1I **completed GitHub-only source review:** exact previous label revision 
 
 **Taskboard unchanged:** REVIEW 21 / PENDING 5 / BLOCKED 8 / PASS 0 / QA_REUSED 0. Financial Apply LOCKED; Production Release BLOCKED; automatic QA monitor DISABLED.
 
+## B12.6 consolidated 21-REVIEW Batch A host, Caddy and rollback proof (2026-12-01 IST)
+
+Operator screenshot proves `HOSTNAME=ip-172-26-4-45`, `DOCKER_DAEMON=ip-172-26-4-45`, Reports/Caddy running, one Reports mount and three Caddy mounts, Reports image identical to historical R31 Stage 1H. Independent AWS Lightsail `GetInstance` confirmed the `sbi-reconciliation-stage` private IP `172.26.4.45`. Technical host/daemon identity check passed; named operator/security custody approval and route/rollback proof remain outstanding. Private case evidence `qa-reports/reviews/b12-6-batch-a-host-docker-evidence-20261201.md`.
+
+**Next single Batch A action:** SHA-pinned read-only source `staging/aws_login_v150/b12_6_batch_a_route_rollback_readonly.sh` at `d3397dc7aa1793336bd6793944eabe3d9cb19ff4`. Reads Docker `info`/`inspect` metadata in memory, summarizes exact Reports/Caddy mounts **by count only** (RO vs RW), checks immutable historical rollback and B11.5 base image existence, and optionally reads only the specifically bound `/etc/caddy/Caddyfile` (or `/etc/caddy` directory's `Caddyfile`) into process memory. Prints **only fixed YES/NO/UNVERIFIED token-presence indicators** for known SSLIP host, original Reports upstream and legacy Pipeline upstream. No Caddyfile contents, env values, mount paths, credentials, financial records, SQL, docker exec/cp, proxy reload or container mutation. Even all YES tokens **do not certify actual Caddy matcher semantics, deployed handler/source bytes or browser path behavior**.
+
+**Synthetic safety test:** [GitHub Actions run 46495552502](https://github.com/sujitkumardolui154-ctrl/meghraj-reconciliation/actions/runs/46495552502) concluded SUCCESS, including fake Docker mounts/Caddy config and deliberate sensitive-string suppression. This is not live AWS QA. Run this script on the previously verified existing Lightsail Ubuntu terminal only, then independently review printed safe labels. Do not move any whole task to PASS before its required named contract approvals.
+
+**Taskboard after screenshot:** 21 REVIEW, 5 PENDING, 8 BLOCKED, no whole task PASS/QA_REUSED. Automatic monitor DISABLED. Financial Apply LOCKED, production release BLOCKED.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
