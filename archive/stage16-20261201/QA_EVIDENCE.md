@@ -75,6 +75,9 @@
 
 - **16.60C (database DNS and TCP connectivity):** Operator terminal reported `DISPOSABLE_POSTGRES_DNS=PASS`, `DISPOSABLE_POSTGRES_TCP=PASS`, `EXISTING_CONNECTOR_LOCALHOST=CONFIRMED`, `NEW_CONNECTOR_HOST=sbi-stage16-31-disposable`, `STAGE16_60C=PASS`, `TEST_EXIT=0`, `CONNECTOR_CODE_CHANGED=NO`, `CONTAINERS_MODIFIED=NONE`, `LIVE_APPLICATION_CHANGED=NO`; this establishes TCP reachability from the non-serving isolated candidate network but not an authenticated database connection via its application route. **REAL_FIREBASE_TO_PG_E2E=PENDING**; no actual production changes.
 
+
+- **16.60D (network-ready connector image):** Operator terminal reported `SOURCE_IMAGE_VERIFIED=PASS`, `NETWORK_CONNECTOR_PATCH=PASS`, `NEW_CANDIDATE_IMAGE=BUILT`, `NEW_IMAGE_CONNECTOR=PASS`, `ORIGINAL_IMAGE_UNCHANGED=PASS`, `STAGE16_60D=PASS`, `RUNNING_CONTAINERS_CHANGED=NO`, `PUBLIC_PORTS_ADDED=NONE`, `LIVE_APPLICATION_CHANGED=NO`. AWS-local image tag: `sbi-stage16-integrated:qa-pg-net-v1`, based on `sbi-stage16-integrated:qa-v1`; candidate connector now uses host `sbi-stage16-31-disposable` rather than `127.0.0.1`. This is an **operator-reported image build and static source check**, not a GitHub-built image or deployed route. Actual restricted PG connector test from new image and signed Firebase E2E remain **PENDING**. No financial or production unlock.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
