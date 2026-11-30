@@ -1,6 +1,6 @@
 # B12.7 — Private AWS QA reporting bridge (source candidate)
 
-**Status (2026-11-30 IST):** Operator reported AWS **synthetic self-test PASS** (`B12_7_SELF_TEST=PASS`, `B12_7_RAW_OUTPUT_EXCLUSION=PASS`, `B12_7_PUBLISH_DEFAULT=DISABLED`, `B12_7_INITIAL_TEST_EXIT=0`). This is operator-run code evidence, not independently witnessed AWS execution. **Persistent installation, real read-only QA collection, private-repository setup and upload have NOT been performed**. Financial Apply LOCKED, Production Release BLOCKED.
+**Status (2026-11-30 IST):** Operator reported AWS **synthetic self-test PASS** and **protected local bridge collection PASS**: `B12_7_STAGE=r31-stage1c`, `B12_7_PROCESS_EXIT=0`, `B12_7_EXECUTION_STATUS=DISCOVERY_PASS`, `B12_7_LOCAL_REPORT_SAVED=YES`, `B12_7_PRIVATE_REPORT_PUBLISHED=NO`, `B12_7_LOCAL_COLLECTION_EXIT=0`. This is operator-reported execution; the complete sanitized local report is **not accessible to ChatGPT yet**. Private-repository setup, publication and exact schema-contract review remain outstanding. Financial Apply LOCKED, Production Release BLOCKED.
 
 ## Critical privacy finding
 
@@ -90,7 +90,7 @@ This triggers the *exact* pinned R31 Stage 1C read-only catalog check. The wrapp
 - [ ] Repository public/private check confirmed; no real report sent to public repo.
 - [ ] Python syntax/isolated unit test pass.
 - [x] AWS synthetic `self-test` PASS reported by operator (`B12_7_INITIAL_TEST_EXIT=0`); no real QA collection occurred.
-- [ ] One local report generated from one vetted read-only stage (never uploads raw output).
+- [x] Operator-reported local `r31-stage1c` report generated with `DISCOVERY_PASS`, exit 0 and publishing disabled; contents not yet independently inspected.
 - [ ] Private repo owner and scoped token approved; token 0600 and not logged.
 - [ ] Verify GitHub REST rejects a public repo and uploads only to verified private repo.
 - [ ] Verify ChatGPT connector can read the actual private report after user request.
@@ -113,6 +113,28 @@ B12_7_INITIAL_TEST_EXIT=0
 **Decision:** Step A `PASS` (synthetic internal safety check); Step B protected local installation `PENDING`; Step C real read-only report collection `PENDING`; Step D private reporting repo and approved publisher `BLOCKED_DESTINATION_NOT_CONFIGURED`. GitHub source repo is PUBLIC and cannot be used to store operational QA logs.
 
 **Next action:** Install the pinned, previously tested bridge into the operator's home directory (only if the file does not already exist, to avoid unreviewed overwrites), run `self-test` and `run --stage r31-stage1c` without publication. Do not paste private JSON content into ChatGPT. The bridge will print only concise status and store `latest.json` under protected local state.
+
+## Evidence — B12.7 protected local installation and Stage 1C collection (2026-11-30 IST)
+
+Operator terminal output:
+
+```text
+B12_7_SELF_TEST=PASS
+B12_7_RAW_OUTPUT_EXCLUSION=PASS
+B12_7_PUBLISH_DEFAULT=DISABLED
+B12_7_STAGE=r31-stage1c
+B12_7_PROCESS_EXIT=0
+B12_7_EXECUTION_STATUS=DISCOVERY_PASS
+B12_7_LOCAL_REPORT_SAVED=YES
+B12_7_PRIVATE_REPORT_PUBLISHED=NO
+B12_7_LOCAL_COLLECTION_EXIT=0
+```
+
+**Decision:** B12.7 local install + protected local JSON collection PASS as operator evidence. The bridge intentionally hides raw database metadata output; the output presented in chat does **not** reveal actual `OWNER_SCOPE_COLUMN`, `RLS_METADATA` or `SOURCE_SHA_INDEX_KEY` values. Therefore R31 Stage 1 **remains REVIEW**, not schema-certification PASS.
+
+**Live private destination discovery (read-only APIs):** linked GitHub account has only the public source repo, so no private report repo was found. AWS has a pre-existing private-backup S3 bucket in ap-south-1 with all four Public Access Block settings true, AES256 default encryption and versioning enabled. No bucket objects or data were read; no writes or policy modifications were performed. **Do not repurpose a backup bucket for QA reports without explicit backup/storage-owner approval and prefix-scoped IAM.** Private GitHub remains the currently implemented publisher option; an S3 publisher would require separate code, restricted IAM and owner approval.
+
+**Next gate B12.7-D:** approve a dedicated private reporting repository reachable through the connected GitHub app, OR approve a separate private S3 destination with validated object-prefix restrictions. Until then, keep the report local and do not publish operational QA JSON to public GitHub.
 
 ## Limits
 
