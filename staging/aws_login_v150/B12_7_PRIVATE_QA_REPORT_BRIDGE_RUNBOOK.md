@@ -1,6 +1,6 @@
 # B12.7 — Private AWS QA reporting bridge (source candidate)
 
-**Status (2026-11-30 IST):** Operator reported AWS **synthetic self-test PASS** and **protected local bridge collection PASS**: `B12_7_STAGE=r31-stage1c`, `B12_7_PROCESS_EXIT=0`, `B12_7_EXECUTION_STATUS=DISCOVERY_PASS`, `B12_7_LOCAL_REPORT_SAVED=YES`, `B12_7_PRIVATE_REPORT_PUBLISHED=NO`, `B12_7_LOCAL_COLLECTION_EXIT=0`. This is operator-reported execution; the complete sanitized local report is **not accessible to ChatGPT yet**. Private-repository setup, publication and exact schema-contract review remain outstanding. Financial Apply LOCKED, Production Release BLOCKED.
+**Status (2026-11-30 IST):** AWS bridge **private report publication PASS as operator reported** (`B12_7_PRIVATE_REPORT_PUBLISHED=YES`, `B12_7_PRIVATE_PUBLISH_EXIT=0`) and **independently verified by connected GitHub fetch**: actual `r31-stage1c` `qa-reports/latest.json` in verified PRIVATE repository, `process_exit_code=0`, catalog discovery PASS, contract review still REQUIRED. Archived immutable private copy before Stage 1D. **Stage 1D is now source-prepared, not executed.** Financial Apply LOCKED, Production Release BLOCKED.
 
 ## Critical privacy finding
 
@@ -91,9 +91,9 @@ This triggers the *exact* pinned R31 Stage 1C read-only catalog check. The wrapp
 - [ ] Python syntax/isolated unit test pass.
 - [x] AWS synthetic `self-test` PASS reported by operator (`B12_7_INITIAL_TEST_EXIT=0`); no real QA collection occurred.
 - [x] Operator-reported local `r31-stage1c` report generated with `DISCOVERY_PASS`, exit 0 and publishing disabled; contents not yet independently inspected.
-- [ ] Private repo confirmed and connector write/read PASS; scoped AWS publishing token still requires owner authorization, secure storage and proof of 0600.
+- [x] Private repo verified PRIVATE; connector synthetic read/write PASS; operator-reported authenticated AWS bridge publishing PASS. Token scope/expiration and file mode were not independently re-audited by ChatGPT.
 - [ ] Verify GitHub REST rejects a public repo and uploads only to verified private repo.
-- [ ] Synthetic private repository connector read/write PASS; actual AWS report fetch remains pending until authorized upload.
+- [x] Connected GitHub independently fetched actual R31 Stage 1C sanitized private report after operator upload; schema contract still REVIEW_REQUIRED.
 - [ ] QA report metadata reviewed against actual AWS evidence; all 34 task statuses updated conservatively.
 - [ ] No finance Apply, database migrations, user-role changes, Caddy changes, live replacement or unattended scheduling.
 
@@ -143,6 +143,16 @@ Connected GitHub app verified `sujitkumardolui154-ctrl/sbi-qa-report-private` is
 **Next gate:** authorize AWS outbound reporting to this *specific* private repository using a short-lived **fine-grained GitHub personal access token**, Contents Read/Write limited to that repository; Metadata Read only as required. Store token under operator home with permissions 0600, never in ChatGPT or public source repo. Use the already installed bridge's `publish --private-repo ... --token-file ...` only after explicit operator action. This first transmission will publish the existing sanitized local `r31-stage1c` report, not raw terminal output. After upload, independently verify `qa-reports/latest.json` via the connected GitHub app before changing task #9.
 
 **Safety:** synthetic connectivity file is not `qa-reports/latest.json` and cannot be misidentified as a real QA report. No AWS token, activation secret, live financial record or terminal output was committed.
+
+## B12.7-D real private AWS-to-GitHub report acceptance (2026-11-30 IST)
+
+**Operator:** `B12_7_PRIVATE_REPORT_PUBLISHED=YES`; `B12_7_PRIVATE_PUBLISH_EXIT=0`. **Independent GitHub connector:** fetched actual `qa-reports/latest.json` on private repository `sujitkumardolui154-ctrl/sbi-qa-report-private`, run `1b6d3f4259ca693d72e8b5b2`, stage `r31-stage1c`, timestamp `2026-11-30T18:16:24+00:00`, source commit `8f146e14df0ef8670d9ddee3cba941b4a5f2097f`, process exit 0, `DISCOVERY_PASS`, `complete_stage_certification=NOT_GRANTED`. The sanitized report did not contain any fields outside the bridge schema.
+
+**Evidence archiving:** `qa-reports/archive/2026-11-30-r31-stage1c-1b6d3f4259ca693d72e8b5b2.json` was copied to the private repository before future uploads overwrite `latest.json` (GitHub commit `08fd0cca050b3387eaa7baa194a866e6dab293e1`).
+
+**Security/schema observation:** the actual report demonstrates owner-isolation schema compatibility gaps; detailed evidence and approved-contract intake are stored in private review file `qa-reports/reviews/r31-stage1c-contract-review-20261130.md`. Core board #9 stays REVIEW, #12 becomes REVIEW, #11 and #15 remain BLOCKED. **Do not apply DDL/RLS changes, broaden access or perform financial Apply.**
+
+**Next safe stage:** R31 Stage 1D schema-security catalog collection, including role grants, financial summary view security options, RLS policy counts, FK dependency counts and possible mapping-table-name count. It does not read financial rows, print view definitions or test live tenant access. Source `b12_7_r31_stage1d_readonly_security_catalog.sh` pinned at `920336aaefdc5727b8f801e63d114129dc0c66a3`; B12.7 collector source has been extended to allow `r31-stage1d`, with completeness checks and safe value parser. New collector and test candidates require explicit syntax/synthetic validation before running; no agent or AWS service changes.
 
 ## Limits
 
