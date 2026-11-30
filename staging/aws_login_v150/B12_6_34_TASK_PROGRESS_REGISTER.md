@@ -25,7 +25,7 @@
 | # | Work item | Current status | Meaning / required closure evidence | Can proceed to production? |
 |---:|---|---|---|---|
 | 1 | AWS host and Docker daemon identity | **REVIEW** | Batch A AWS GetInstance independent private-IP cross-check matches operator terminal HOSTNAME and DOCKER_DAEMON; technical host/daemon identity PASS, named operator/security custody approval still pending | **No** |
-| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Operator read-only Caddy adapt JSON PASS; previous collection emitted LOGIN/REPORT_API/BULK_REPORT=OTHER,REPORTS and PIPELINE=LEGACY,OTHER,REPORTS, but walker unions alternative nested branches and ignores route order/exclusivity. This is NOT evidence of misrouting. Existing SITE_DOMAIN env/SSLIP match and anonymous TLS probes previously verified; exact ordered matcher/group effective upstream remains uncertified | **No** |
+| 2 | Find Reports container, Caddy and SSLIP upstream | **REVIEW** | Current operator Caddy-adapt ordered topology collected: one exclusive G1 group has BULK->REPORTS, PIPELINE->LEGACY, LOGIN/REPORT->REPORTS, followed by catch-all REPORTS. Additional S0.1 proxy OTHER (possibly separate host/path context) still not classified; active authenticated routing/tenant scope not certified. Historic source active, B12 not deployed | **No** |
 | 3 | Pin Git source, image digests and runtime configuration | **REVIEW** | Operator read-only Docker cp of running Reports /app/app.py returned Git blob 9c8958d025049dcc92f3af1cf077fd2664b09cf0, exactly historical 1d3139b source; current B12 source blob 50480c1edf3de661ef17ea7867bdac3c9fcd5938 differs. Exact installed source file attested; live memory not attested, B12 not deployed, build provenance and route remain open | **No** |
 | 4 | Preserve changed Caddyfile, .env, mounts and rollback image | **PENDING** | Protected rollback/mount inventory; no secret content | **No** |
 | 5 | Locate and validate B11.5/B12.5 QA base image | **REVIEW** | Stage 1H confirmed historical QA base image is present on selected daemon; exact immutable build/QA provenance and B12 compatibility remain unverified | **No** |
@@ -315,6 +315,10 @@ New operator terminal evidence: `=== QA FAILURE DIAGNOSIS ===`, `Ran 18 tests in
 
 
 ## Consolidated current terminal evidence and anti-repetition register (2026-12-01 IST)
+
+- **Operator ordered Caddy adapted route QA:** S0.0.0.0.2.0 exact candidate BULK in exclusive G1 group -> REPORTS; .2.1 PIPELINE -> LEGACY; .2.2 BULK,LOGIN,REPORT -> REPORTS; .2.3 fallback -> REPORTS; extra terminal S0.1 proxy classified OTHER, not yet evaluated against host/method match context. Static route order supports preservation of Pipeline's legacy path; actual effective authenticated traffic and other proxy match scope not certified. `ORDERED_TOPOLOGY=COLLECTED`, `EFFECTIVE_ROUTE_CERTIFICATION=NOT_GRANTED`, Caddy changes NONE. **Do not rerun simple Caddy token or adaptation checks.**
+
+
 
 - **Operator live Caddy adapter output:** `CADDY_ADAPTED_CONFIG=PASS`; simplistic walk returned `LOGIN/REPORT_API/BULK_REPORT=OTHER,REPORTS`, `PIPELINE=LEGACY,OTHER,REPORTS`. This walker unions multiple alternative nested route branches and does not account for ordering/exclusive `handle` matcher groups; **no inference of actual misrouting or authorization exposure** is justified. New targeted check must identify ordered route group/matcher topology without displaying raw Caddyfile, environment values or secrets. Route acceptance remains NOT CERTIFIED.
 
