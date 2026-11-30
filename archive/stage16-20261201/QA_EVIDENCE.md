@@ -87,6 +87,9 @@
 
 - **16.60F-R1 (isolated application runtime diagnosis):** Operator terminal reports isolated container `sbi-stage16-60f-app` RUNNING=true, EXIT_CODE=0, RESTARTING=false; `/auth/csrf` HTTP 200, anonymous `/auth/me` HTTP 401, anonymous `/api/stage16/owner-invoices` HTTP 401; no exception classes found in last server logs. These three actual route responses match the assertions attempted in 16.60F. The initial `ROUTE_RUNTIME_CHECK_FAILED` in 16.60F remains unexplained (possible startup timing, not established). The R1 diagnostic passed read-only route expectations **at the later check**, but no authenticated signed Firebase→PG E2E yet. `CONTAINERS_MODIFIED=NONE`, previous QA preserved; financial apply and production release remain blocked.
 
+
+- **16.60G (Firebase Admin credential preflight):** Operator output: `FIREBASE_PROJECT=meghraj-reconciliation`, `CREDENTIAL_ENV=SET`, `CREDENTIAL_FILE=NOT_ACCESSIBLE`, `STAGE16_60G=REVIEW`, `ERROR_CLASS=RuntimeError`, `TEST_EXIT=1`; `FIREBASE_CREDENTIALS_DISCLOSED=NONE`, `FIREBASE_USERS_MODIFIED=NO`, `LIVE_APPLICATION_CHANGED=NO`, `DATABASE_WRITES=NONE`. Firebase Admin API was **not reached** because the isolated app's referenced credential file was missing or unreadable. Preserve the existing QA container and perform read-only mount/identity diagnostics before changing credentials. `REAL_SIGNED_FIREBASE_TO_PG_E2E=PENDING`; `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
