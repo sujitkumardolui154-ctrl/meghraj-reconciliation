@@ -9,7 +9,7 @@ separately approved container handoff, so all those remain BLOCKED.
 
 Does not change Docker, Caddy, PostgreSQL, Firebase, TLS or files; never
 prints private config text, environment values, network names, IP addresses,
-host source paths or secrets. No shell=True. No historical finance QA.
+host source paths or secrets. No subprocess shell execution. No historical finance QA.
 """
 from __future__ import annotations
 
