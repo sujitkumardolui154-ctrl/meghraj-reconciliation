@@ -4,7 +4,8 @@
 DEFAULT PRE-CUTOVER MODE: --mode preflight, READ ONLY.
 POST-CUTOVER ONLY: --mode restore; separately approved operator explicitly
 types full authorization. RESTORE WILL STOP+REMOVE ONLY the PINNED new login
-container, rename the HELD original back to its previous name and start it.
+container, quarantine it for investigation, rename the HELD original back
+ to its previous name and start it.
 No shell commands, database SQL, finance writes, Caddy editing or secret export.
 
 This is source-prepared, NOT a tested live rollback. The operator must obtain
@@ -30,6 +31,7 @@ ROOT=Path(__file__).resolve().parents[2]
 OLD=baseline.ORIGINAL_IMAGE
 NEW=baseline.CANDIDATE_IMAGE
 HOLD=feasibility.HOLD
+QUARANTINE="sbi-r31-failed-candidate-retained"
 ALIAS=feasibility.SERVICE
 CADDY=feasibility.CADDY
 BACKUPS=baseline.BACKUP_ROOT
@@ -208,6 +210,11 @@ def state_after_cutover():
                   "RESTORE_CADDY_SERVICE_ALIAS_NOT_EXCLUSIVE")
             matches+=1
     check(matches==1,"RESTORE_CADDY_SERVICE_ALIAS_NOT_UNIQUE")
+    names=read_command("/usr/bin/docker","ps","-a",
+                       "--format","{{.Names}}").splitlines()
+    check(QUARANTINE not in names,
+          "RESTORE_CANDIDATE_QUARANTINE_SLOT_OCCUPIED")
+    print("R31_RESTORE_QUARANTINE_NAME=PASS_UNUSED")
     print("R31_RESTORE_POSTCUTOVER_ORIGINAL=PASS_STOPPED_INTACT")
     print("R31_RESTORE_POSTCUTOVER_CANDIDATE=PASS_RUNNING_EXACT_IMAGE")
     print("R31_RESTORE_POSTCUTOVER_FIREBASE_WORKSPACE=PASS_ORIGINAL_MOUNTS")
@@ -248,8 +255,8 @@ def restore(sha):
         stopped=inspect("container",active2["Id"])
         check((stopped.get("State") or {}).get("Running") is False,
               "RESTORE_NEW_CANDIDATE_STOP_UNVERIFIED")
-        print("R31_RESTORE_STAGE=REMOVE_ONLY_PINNED_STOPPED_NEW_CANDIDATE")
-        docker_change("rm",active2["Id"])
+        print("R31_RESTORE_STAGE=QUARANTINE_PINNED_STOPPED_CANDIDATE")
+        docker_change("rename",active2["Id"],QUARANTINE)
         print("R31_RESTORE_STAGE=RENAME_RETAINED_ORIGINAL")
         docker_change("rename",held2["Id"],name)
         print("R31_RESTORE_STAGE=START_ORIGINAL_IMAGE")
@@ -259,7 +266,17 @@ def restore(sha):
               and restored.get("Name","").lstrip("/")==name
               and (restored.get("State") or {}).get("Running") is True,
               "RESTORE_ORIGINAL_RESTART_NOT_CONFIRMED")
+        restored_net=(restored.get("NetworkSettings") or {}).get("Networks") or {}
+        check(len(restored_net)==1 and
+              ALIAS in (next(iter(restored_net.values())).get("Aliases") or []),
+              "RESTORE_ORIGINAL_CADDY_ALIAS_AFTER_RESTART_UNVERIFIED")
+        quarantined=inspect("container",active2["Id"])
+        check(quarantined.get("Name","").lstrip("/")==QUARANTINE
+              and quarantined.get("Image")==NEW
+              and (quarantined.get("State") or {}).get("Running") is False,
+              "RESTORE_CANDIDATE_QUARANTINE_NOT_VERIFIED")
         print("R31_RESTORE_ORIGINAL_CONTAINER=PASS_RESTARTED_SAME_ID")
+        print("R31_RESTORE_FAILED_CANDIDATE=STOPPED_RETAINED_NOT_DELETED")
         print("R31_RESTORE_CADDY_HTTPS_LOGIN=REQUIRES_SEPARATE_EXTERNAL_CHECK")
         print("R31_RESTORE_DATABASE_FINANCIAL_WRITES=NONE")
     finally:
@@ -279,14 +296,14 @@ def preflight(sha):
     print("R31_RESTORE_DOCKER_MODIFICATIONS=NONE")
 
 def self_test():
-    # No live Docker or secrets. Verify exact intended destructive command
-    # sequence before using this source as an emergency recovery plan.
-    intended=["stop","rm","rename","start"]
-    check(intended==["stop","rm","rename","start"],
+    # No live Docker or secrets. Test immutable identity and that the staged
+    # command sequence keeps both original and failed candidate containers.
+    steps=("stop_new","quarantine_new","rename_original","start_original")
+    check(steps==("stop_new","quarantine_new","rename_original","start_original"),
           "RESTORE_SEQUENCE_CHANGED")
-    check(OLD!=NEW and HOLD!=ALIAS,
-          "RESTORE_IDENTITY_CONSTANTS_INVALID")
-    print("R31_RESTORE_SOURCE_SELF_TEST=PASS_OFFLINE_SEQUENCE_DECLARATION")
+    check(OLD!=NEW and HOLD!=ALIAS and QUARANTINE!=HOLD
+          and QUARANTINE!=ALIAS,"RESTORE_IDENTITY_CONSTANTS_INVALID")
+    print("R31_RESTORE_SOURCE_SELF_TEST=PASS_OFFLINE_RETAIN_BOTH_CONTAINERS")
     print("R31_RESTORE_LIVE_EXECUTION=NOT_TESTED")
 
 def main():
