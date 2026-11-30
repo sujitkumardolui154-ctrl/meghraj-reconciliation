@@ -52,6 +52,22 @@ After **every** AWS terminal output supplied in this conversation: (1) identify 
 
 GitHub taskboard updates require reviewed evidence; no terminal output is automatically executed on AWS. Database migrations, live traffic swaps, financial writes and role/security changes still require their own approvals. Do not interpret printed `echo` safety labels as evidence that the database was unchanged.
 
+## B12.6 + R31 combined test mode (read-only)
+
+**Combined entrypoint:** `b12_6_r31_combined_readonly_gate.sh`.
+
+One operator invocation runs these already prepared source checks in strict order using a fixed source commit (`cc07c8ad78e684458133aacc0a16a07cb3fcf57b`):
+
+1. `B12.6.1A` current AWS Docker runtime, original Reports/Caddy, QA base image and anonymous HTTPS login.
+2. `B12.6.2` exact Reports image/mount metadata, PostgreSQL main/staging and report role *catalog* metadata, backup timer **names only**.
+3. `R31 Stage 1` PostgreSQL schema catalog metadata in `BEGIN TRANSACTION READ ONLY`; owner-column and source-hash index candidates are reported for manual approval.
+
+The script downloads every child script from one pinned SHA to a temporary protected directory, validates `bash -n`, runs sequentially and **fails closed** on a missing/mismatched runtime, role or untrusted prerequisite. A child script's green exit is verified against required output lines. The temporary scripts/logs are removed on completion.
+
+**Combined PASS means preflight discovery only**, not full schema certification, authenticated report-role connection, actual backup restore, tenant isolation, QA regression or live deployment. Historical QA is **not rerun** and is still `QA_REUSE_PROVENANCE=NOT_VERIFIED` until SHA/image/source/contract parity is established.
+
+After the operator shares the combined output, refresh **all 34 task statuses** and choose the next eligible stage (typically compare observed schema with approved contract). Missing or contradictory evidence blocks advancement. Do not build an image, migrate the database, enable financial Apply or switch the SSLIP route on the basis of this combined test.
+
 ## Deployment separation
 
 1. **B12.6.1A:** current Docker daemon and Git checkout identity. Read-only.
