@@ -36,6 +36,33 @@ class ReadOnlyBridgeTests(TestCase):
         report = bridge.create_report("r31-stage1c", 3, "R31_STAGE1C_CATALOG_CHECK=COLLECTED", "a"*64)
         self.assertEqual(report["execution_status"], "FAILED")
 
+    def test_stage1g_source_authorization_boundary_allowlist(self):
+        raw = "\n".join([
+            "R31_STAGE1G_PINNED_SOURCE_REVIEW=COLLECTED",
+            "R31_STAGE1G_EXPLICIT_VIEWER_CLAIMS=YES",
+            "R31_STAGE1G_HELPER_SCOPE_ARG=NO",
+            "R31_STAGE1G_GATEWAY_BACKEND_FORWARD=YES",
+            "R31_STAGE1G_EXPLICIT_USER_UID_FORWARD=NO",
+            "R31_STAGE1G_EFFECTIVE_TENANT_ISOLATION=UNVERIFIED",
+            "R31_STAGE1G_DEPLOYED_SOURCE_PARITY=NOT_TESTED",
+            "R31_STAGE1G_SECURITY_CONTRACT=REVIEW_REQUIRED",
+            "PRODUCTION_VIEW_SQL=DO_NOT_LEAK",
+            "REAL_CUSTOMER=DO_NOT_LEAK"
+        ])
+        report = bridge.create_report("r31-stage1g", 0, raw, "a" * 64)
+        self.assertEqual(report["execution_status"], "DISCOVERY_PASS")
+        self.assertEqual(report["complete_stage_certification"], "NOT_GRANTED")
+        self.assertEqual(report["safe_evidence"]["signals"]["R31_STAGE1G_HELPER_SCOPE_ARG"], "NO")
+        self.assertNotIn("DO_NOT_LEAK", bridge.json.dumps(report))
+        self.assertFalse(report["historical_qa_reuse_certified"])
+        self.assertEqual(report["financial_apply"], "LOCKED")
+
+    def test_stage1g_incomplete_source_audit_is_review(self):
+        report = bridge.create_report("r31-stage1g", 0, "R31_STAGE1G_PINNED_SOURCE_REVIEW=COLLECTED", "a" * 64)
+        self.assertEqual(report["execution_status"], "REVIEW")
+        failed = bridge.create_report("r31-stage1g", 3, "R31_STAGE1G_PINNED_SOURCE_REVIEW=COLLECTED", "a" * 64)
+        self.assertEqual(failed["execution_status"], "FAILED")
+
     def test_stage1f_safe_lexical_view_hints(self):
         output = "\n".join([
             "CURRENT_DATABASE=sbi_reconciliation_main",
