@@ -9,6 +9,18 @@ COPY --chown=10001:10001 \
   staging/aws_login_v150/b12_personal_browser_entrypoint.py \
   /app/
 
+# Preserve the existing public Bulk Report route and read-only report catalog.
+# Their pure source schemas are identical on the reviewed source branches.
+COPY --chown=10001:10001 \
+  staging/aws_login_v150/bulk_reports.py \
+  staging/aws_login_v150/readonly_reports_gateway.py \
+  backend_source/aws_readonly_snapshot_reports.py \
+  backend_source/invoice_source_schema.py \
+  backend_source/sbi_reporting_bundle.py \
+  /app/
+COPY --chown=10001:10001 \
+  backend_source/invoice_import_contract.json /app/invoice_import_contract.json
+
 ENV B12_PERSONAL_BROWSER_MODE=personal-readonly-v1 \
     B12_PERSONAL_ALLOW_EVIDENCE_UPLOAD=0 \
     PYTHONDONTWRITEBYTECODE=1 \
