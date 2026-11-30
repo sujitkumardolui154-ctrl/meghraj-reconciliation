@@ -195,6 +195,20 @@ Private archival/report: `qa-reports/archive/2026-12-01-r31-stage1f-22333961c80e
 
 **Task board:** 9 REVIEW, 17 PENDING, 8 BLOCKED; each row still says Production **No**. Financial Apply LOCKED, production release BLOCKED. **Automatic monitoring remains disabled** at user's request.
 
+## R31 Stage 1G — source-only report authorization boundary audit prepared (2026-12-01 IST)
+
+**Purpose:** Avoid interpreting the positive Stage 1F lexical hints as security certification; check how source-level Firebase report role authorization connects to report forwarding, then prepare the named DBA/owner contract. This is NOT a live user-access test.
+
+**Reviewed public-source scope:** `dashboard_source/sbi_report_access.py` and `dashboard_source/production_gateway.py` at immutable source pin `9ab7c008302acc14ed982445e6e080450d9b1e4b`. The report helper is a coarse Firebase UID + report claim guard; it does not itself take a branch or SOL scope argument. The reviewed forwarding function calls a backend with a service token. The actual backend may impose additional controls, and AWS deployed source identity has NOT been verified, so the current evidence does NOT prove cross-employee data exposure.
+
+**New files:** `staging/aws_login_v150/b12_7_r31_stage1g_report_boundary_source_audit.sh` immutable commit `5ea0b3e2c3b3af63c027bb916fd196c3c17171a9`, and B12.7 bridge stage `r31-stage1g`. The audit fetches only pinned public Python source and reads it with Python AST, never calls Firebase, PostgreSQL, Docker, Caddy or the running app. The bridge publishes only fixed metadata, classifies successful collection as `DISCOVERY_PASS`, and **always** reports full security certification `NOT_GRANTED`.
+
+**Offline tests:** `tests/test_b12_7_qa_report_bridge.py` includes Stage 1G source-evidence safety tests. GitHub file presence and structure were verified, but syntax/unit execution could not be performed from the isolated assistant runtime because GitHub raw hostname DNS was unavailable. The operator's one-command AWS process runs Bash syntax, Python compile, bridge self-test and offline unit tests before the stage. On any failure, STOP and do not publish.
+
+**Private acceptance design:** `qa-reports/reviews/r31-stage1g-effective-access-contract-20261201.md` in `sbi-qa-report-private`; requires approved Firebase user-to-branch/SOL mapping, current deployed source parity, named DBA/security review, and two distinct nonadmin users with authorized synthetic nonproduction positive/negative tests. No shell output containing view SQL, financial records, credentials, session cookies or bank data is permitted.
+
+**Status:** SOURCE_PREPARED_ONLY. Taskboard statuses unchanged. Financial Apply LOCKED, Production Release BLOCKED; automatic monitoring DISABLED.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
