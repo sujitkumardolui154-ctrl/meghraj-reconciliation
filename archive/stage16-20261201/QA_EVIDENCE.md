@@ -81,6 +81,9 @@
 
 - **16.60E (restricted PG connection through new network image):** Operator output: `OWNER_1_DATABASE_CONNECTION=PASS`, `OWNER_1_RLS_ISOLATION=PASS`, `OWNER_1_WRITE_ACCESS=DENIED`, `OWNER_2_DATABASE_CONNECTION=PASS`, `OWNER_2_RLS_ISOLATION=PASS`, `OWNER_2_WRITE_ACCESS=DENIED`, `STAGE16_60E=PASS`, `TEST_EXIT=0`. Verified password-authenticated restricted PG access from ephemeral network-ready image to disposable PostgreSQL, with four RLS tables and denied financial writes for each role. **No actual signed Firebase cookie or Flask route request was used**; `REAL_SIGNED_FIREBASE_TO_PG_E2E=PENDING`. Live app and main/staging database unchanged; `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`.
 
+
+- **16.60F (isolated application runtime check):** Operator terminal reported `ISOLATED_APPLICATION_STARTED=PASS`, followed by `STAGE16_60F=REVIEW`, `ERROR_CLASS=RuntimeError`, `ERROR_DETAIL=ROUTE_RUNTIME_CHECK_FAILED`. This means at least one HTTP route assertion, or runtime startup, failed in the isolated application; **the exact HTTP codes and error reason were not shown**. The container may remain present/running and must be inspected without restart or deletion. `REAL_FIREBASE_SIGNED_SESSION_E2E=PENDING`, `FIREBASE_ADMIN_CREDENTIALS=NOT_PROVISIONED`, `PREVIOUS_QA_CONTAINERS=UNCHANGED`, `LIVE_APPLICATION_CHANGED=NO`, `MAIN_STAGING_DATABASE_WRITES=NONE`, `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`. Route QA **NOT PASSED**; preserve 16.60E and earlier PASS evidence.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
