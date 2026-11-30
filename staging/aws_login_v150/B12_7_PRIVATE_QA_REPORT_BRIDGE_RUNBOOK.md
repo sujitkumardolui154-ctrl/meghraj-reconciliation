@@ -91,9 +91,9 @@ This triggers the *exact* pinned R31 Stage 1C read-only catalog check. The wrapp
 - [ ] Python syntax/isolated unit test pass.
 - [x] AWS synthetic `self-test` PASS reported by operator (`B12_7_INITIAL_TEST_EXIT=0`); no real QA collection occurred.
 - [x] Operator-reported local `r31-stage1c` report generated with `DISCOVERY_PASS`, exit 0 and publishing disabled; contents not yet independently inspected.
-- [ ] Private repo owner and scoped token approved; token 0600 and not logged.
+- [ ] Private repo confirmed and connector write/read PASS; scoped AWS publishing token still requires owner authorization, secure storage and proof of 0600.
 - [ ] Verify GitHub REST rejects a public repo and uploads only to verified private repo.
-- [ ] Verify ChatGPT connector can read the actual private report after user request.
+- [ ] Synthetic private repository connector read/write PASS; actual AWS report fetch remains pending until authorized upload.
 - [ ] QA report metadata reviewed against actual AWS evidence; all 34 task statuses updated conservatively.
 - [ ] No finance Apply, database migrations, user-role changes, Caddy changes, live replacement or unattended scheduling.
 
@@ -135,6 +135,14 @@ B12_7_LOCAL_COLLECTION_EXIT=0
 **Live private destination discovery (read-only APIs):** linked GitHub account has only the public source repo, so no private report repo was found. AWS has a pre-existing private-backup S3 bucket in ap-south-1 with all four Public Access Block settings true, AES256 default encryption and versioning enabled. No bucket objects or data were read; no writes or policy modifications were performed. **Do not repurpose a backup bucket for QA reports without explicit backup/storage-owner approval and prefix-scoped IAM.** Private GitHub remains the currently implemented publisher option; an S3 publisher would require separate code, restricted IAM and owner approval.
 
 **Next gate B12.7-D:** approve a dedicated private reporting repository reachable through the connected GitHub app, OR approve a separate private S3 destination with validated object-prefix restrictions. Until then, keep the report local and do not publish operational QA JSON to public GitHub.
+
+## Private destination confirmed — B12.7-D connector acceptance (2026-11-30 IST)
+
+Connected GitHub app verified `sujitkumardolui154-ctrl/sbi-qa-report-private` is a **private**, non-archived GitHub repository with admin/push/pull access. Created a **synthetic-only** `qa-reports/synthetic-connectivity-check.json` on `main` and successfully fetched it again through the connected GitHub app. Commit `c621ecf046d8d014a3ff2a49e3fe8016fb46b753`. This demonstrates private GitHub connector read/write capability, **not** an AWS-to-GitHub upload or reconciliation QA certification.
+
+**Next gate:** authorize AWS outbound reporting to this *specific* private repository using a short-lived **fine-grained GitHub personal access token**, Contents Read/Write limited to that repository; Metadata Read only as required. Store token under operator home with permissions 0600, never in ChatGPT or public source repo. Use the already installed bridge's `publish --private-repo ... --token-file ...` only after explicit operator action. This first transmission will publish the existing sanitized local `r31-stage1c` report, not raw terminal output. After upload, independently verify `qa-reports/latest.json` via the connected GitHub app before changing task #9.
+
+**Safety:** synthetic connectivity file is not `qa-reports/latest.json` and cannot be misidentified as a real QA report. No AWS token, activation secret, live financial record or terminal output was committed.
 
 ## Limits
 
