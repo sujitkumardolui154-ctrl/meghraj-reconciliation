@@ -1,0 +1,70 @@
+name: R31 Stage4 Caddy Handoff — Readonly Source Contract
+on:
+  push:
+    branches:
+      - feature/sbi-r31-caddy-alias-handoff-readonly-20261130
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  caddy-preflight-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate Caddy preflight and original-runtime Python syntax
+        run: |
+          python3 -m py_compile \
+            staging/existing_preview_deployment/r31_caddy_handoff_original_route_readonly.py \
+            staging/existing_preview_deployment/r31_minimal_original_runtime_rollback_readiness_readonly.py \
+            staging/existing_preview_deployment/r31_retained_original_container_rollback_feasibility_readonly.py
+      - name: Validate expected source Caddy route without live Docker
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,"staging/existing_preview_deployment")
+          from r31_caddy_handoff_original_route_readonly import validate_upstream_config,Stop
+          source=Path("staging/aws_login_v150/Caddyfile.workspace").read_text()
+          validate_upstream_config(source)
+          try:
+              validate_upstream_config(source.replace(
+                  "reverse_proxy sbi-login-workspace:8080",
+                  "reverse_proxy unauthorized-service:8080"))
+          except Stop as exc:
+              assert str(exc)=="CADDY_LOGIN_UPSTREAM_NOT_EXACTLY_ONE"
+          else:
+              raise AssertionError("wrong upstream was not rejected")
+          print("R31_CADDY_HANDOFF_SOURCE_ROUTE_NEGATIVE=PASS")
+          PY
+      - name: Verify no Docker/Caddy/finance mutations
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('staging/existing_preview_deployment/r31_caddy_handoff_original_route_readonly.py').read_text()
+          for check in (
+              'R31_CADDY_HANDOFF_ACTIVE_ALIAS=PASS_UNIQUE_PINNED_ORIGINAL',
+              'R31_CADDY_HANDOFF_DNS_REBIND=NOT_TESTED',
+              'R31_CADDY_HANDOFF_LIVE_ROLLBACK=NOT_TESTED',
+              'R31_CADDY_HANDOFF_CUTOVER_APPROVAL=NOT_GRANTED',
+              'R31_CADDY_HANDOFF_DOCKER_MUTATIONS=NONE',
+              'FINANCIAL_APPLY=LOCKED',
+              'PRODUCTION_RELEASE=BLOCKED'
+          ):
+              assert check in s, check
+          for mutation in ('stop','start','rm','rename','run','create','build','restart','network connect','network disconnect'):
+              assert 'docker_read("'+mutation+'"' not in s
+          assert 'shell=True' not in s
+          print('R31_CADDY_HANDOFF_NONDESTRUCTIVE_SOURCE=PASS')
+          PY
+      - name: No AWS operation in CI
+        run: |
+          echo "R31_CADDY_HANDOFF_AWS_DOCKER=NOT_TOUCHED"
+          echo "R31_CADDY_HANDOFF_DNS_TRANSFER=NOT_TESTED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
