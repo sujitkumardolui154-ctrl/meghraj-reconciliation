@@ -1,0 +1,85 @@
+name: R31 Caddy Login Upstream Docker Identity — Source Only
+on:
+  push:
+    branches:
+      - feature/sbi-r31-caddy-upstream-docker-identity-readonly-20261130
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  caddy-docker-identity-readonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Syntax check original and new read-only inspectors
+        run: |
+          python3 -m py_compile \
+            staging/existing_preview_deployment/r31_caddy_upstream_docker_identity_readonly.py \
+            staging/existing_preview_deployment/r31_caddy_login_handler_target_readonly.py \
+            staging/existing_preview_deployment/r31_caddy_handoff_original_route_readonly.py
+      - name: Synthetic matching, unmatched, legacy and alias-ambiguity cases
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,"staging/existing_preview_deployment")
+          from r31_caddy_upstream_docker_identity_readonly import (
+              classify_target, upstream_from_mounted_config, match_hostname,
+          )
+          def container(name,aliases,ip,running=True):
+              return {"Id":name+"-"*64,"Name":"/"+name,
+                      "State":{"Running":running},
+                      "NetworkSettings":{"Networks":{"private_bridge":{
+                          "Aliases":aliases,"IPAddress":ip
+                      }}}}
+          old=container("sbi-login-workspace",["sbi-login-workspace"],"172.30.8.10")
+          caddy=container("aws_lightsail-caddy-1",["caddy"],"172.30.8.2")
+          preview=container("aws_lightsail-sbi-preview-1",["sbi-preview"],"172.30.8.8")
+          other=container("separate-private-app",["separate-login"],"172.30.8.11")
+          base=Path("staging/aws_login_v150/Caddyfile.workspace").read_text()
+          assert upstream_from_mounted_config(base)==("sbi-login-workspace",8080)
+          assert classify_target("sbi-login-workspace",8080,old,caddy,[preview,other],"private_bridge")==("ORIGINAL_LOGIN_CONTAINER_MATCH",1)
+          assert classify_target("sbi-preview",8080,old,caddy,[preview,other],"private_bridge")==("RUNNING_LEGACY_PREVIEW_ENDPOINT_MATCH",1)
+          assert classify_target("separate-login",8080,old,caddy,[preview,other],"private_bridge")==("RUNNING_OTHER_SHARED_NETWORK_ENDPOINT_MATCH",1)
+          assert classify_target("no-existing-alias",8080,old,caddy,[preview,other],"private_bridge")==("UPSTREAM_DNS_ALIAS_NOT_MATCHED_ON_SHARED_NETWORK",0)
+          assert classify_target("172.30.8.11",8080,old,caddy,[preview,other],"private_bridge")==("RUNNING_OTHER_SHARED_NETWORK_ENDPOINT_MATCH",1)
+          assert classify_target("sbi-preview",9090,old,caddy,[preview,other],"private_bridge")==("NONSTANDARD_PORT_NOT_VERIFIED",0)
+          duplicate=container("another-app",["separate-login"],"172.30.8.12")
+          assert classify_target("separate-login",8080,old,caddy,[other,duplicate],"private_bridge")==("MULTIPLE_RUNNING_DOCKER_ENDPOINT_MATCHES_BLOCK",2)
+          changed=base.replace("reverse_proxy sbi-login-workspace:8080","reverse_proxy separate-login:8080")
+          assert upstream_from_mounted_config(changed)==("separate-login",8080)
+          print("R31_CADDY_DOCKER_TARGET_SYNTHETIC_SCENARIOS=PASS")
+          PY
+      - name: Validate no runtime mutations, credentials or release
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("staging/existing_preview_deployment/r31_caddy_upstream_docker_identity_readonly.py").read_text()
+          for marker in (
+              "R31_CADDY_DOCKER_TARGET_BACKEND_CLASS=",
+              "R31_CADDY_DOCKER_TARGET_UPSTREAM_VALUE=NOT_DISCLOSED",
+              "R31_CADDY_DOCKER_TARGET_LOADED_CADDY_RUNTIME=NOT_VERIFIED",
+              "R31_CADDY_DOCKER_TARGET_CUTOVER=NOT_AUTHORIZED",
+              "R31_CADDY_DOCKER_TARGET_DOCKER_MODIFICATIONS=NONE",
+              "FINANCIAL_APPLY=LOCKED",
+              "PRODUCTION_RELEASE=BLOCKED",
+          ):
+              assert marker in s,marker
+          for op in ("stop","start","rm","rename","run","create","build","restart","exec","network"):
+              assert "docker_read("+repr(op) not in s
+              assert '"/usr/bin/docker","'+op+'"' not in s
+          assert "shell=True" not in s
+          print("R31_CADDY_DOCKER_TARGET_NO_MUTATION_SOURCE=PASS")
+          PY
+      - name: Production security locks
+        run: |
+          echo "R31_CADDY_DOCKER_TARGET_AWS_RUNTIME=NOT_TOUCHED"
+          echo "R31_CADDY_DOCKER_TARGET_LIVE_RELEASE=BLOCKED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
