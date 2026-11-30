@@ -172,6 +172,19 @@ Stage 1F is a **manual DBA/security contract review** of actual financial view d
 
 **Automatic monitor remains intentionally DISABLED** as the user requested; the GitHub bridge is on-demand. Never reenable monitoring without a new user request.
 
+## R31 Stage 1F — read-only lexical view-scope preflight (source ready, not executed)
+
+**After Stage 1E:** a new dedicated source-only stage was prepared:
+- `b12_7_r31_stage1f_view_scope_hints_readonly.sh`, immutable source pin `dce7ba0fe683c0a8738652cefe69589654242ad9`.
+- The B12.7 reporting bridge now explicitly allowlists `r31-stage1f` and accepts ONLY booleans `WHERE`, `OWNER`, `TENANT`, `SOL_BRANCH`, `FIREBASE`, `SESSION` for the **two named financial summary views**. Raw view definitions never leave PostgreSQL in the stage source and cannot be published via the bridge parser.
+- Strict stage completeness: both views' hints, `MANUAL_REVIEW_REQUIRED` security contract, `R31_STAGE1F_VIEW_DEFINITIONS_DISCLOSED=NO`; exit 0 required for discovery PASS. A report status `DISCOVERY_PASS` **does not mean row filtering or security certification passed**.
+- Synthetic parser tests added to `tests/test_b12_7_qa_report_bridge.py`, including secret exclusion, missing evidence and exit failure handling. **Actual offline unit execution has not yet been verified**; source structure was reviewed via connected GitHub. The isolated assistant runtime could not resolve GitHub raw hostname; the operator's AWS terminal command includes Python compilation, `bash -n`, self-test and isolated unit-test execution *before* any collection.
+- A private manual acceptance checklist was created: `sbi-qa-report-private/qa-reports/reviews/r31-stage1f-manual-security-acceptance-checklist.md`. It does not contain financial rows, SQL source, IAM keys or employee identities.
+
+**Security distinction:** PostgreSQL `pg_get_viewdef` is inspected only **inside** a `BEGIN TRANSACTION READ ONLY` query for static token-presence hints. Tokens may occur in aliases and constants, and controls in nested views may not appear in the outer view; the result is advisory only. A named DBA and security reviewer must privately inspect complete view definitions, role grants, approved Firebase/SOL ownership mapping, and actual cross-owner negative tests. Stage 1F will not certify or repair view permissions on its own.
+
+**Automatic hourly monitor:** remains DISABLED as expressly requested. Financial Apply LOCKED, production release BLOCKED; no schema migration, IAM changes, privilege widening, Caddy/Docker modifications or financial DML.
+
 ## Limits
 
 This is a **source candidate**, not a deployed AWS automation. It has no background monitoring: someone must execute an allowed run, and ChatGPT only reads connected GitHub reports when requested or with separately approved scheduling. GitHub may not automatically surface newly created private repos to the existing ChatGPT connector until access is granted. Synthetic PASS never authorizes financial transactions. 
