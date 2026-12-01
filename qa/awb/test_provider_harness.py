@@ -106,5 +106,17 @@ class AWBProviderOfflineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             h.valid_proof(f'<DeliveryProof><Result Description="SUCCEED"/><ImgData Img="{b64}"/></DeliveryProof>'.encode())
 
+    def test_large_proof_over_tracking_xml_limit_is_accepted(self):
+        import base64
+        jpeg = b"\\xff\\xd8\\xff" + (b"x" * 2200000) + b"\\xff\\xd9"
+        jpeg = bytes([255, 216, 255]) + (b"x" * 2200000) + bytes([255, 217])
+        payload = f'<DeliveryProof><Result Description="SUCCEED"/><ImgData Img="{base64.b64encode(jpeg).decode()}"/></DeliveryProof>'.encode()
+        self.assertGreater(len(payload), h.MAX_RESPONSE)
+        self.assertEqual(h.valid_proof(payload), len(jpeg))
+
+    def test_oversize_proof_xml_rejected(self):
+        with self.assertRaises(ValueError):
+            h.xml(b"x" * (h.MAX_PROOF_RESPONSE + 1), "DeliveryProof")
+
 if __name__ == "__main__":
     unittest.main()
