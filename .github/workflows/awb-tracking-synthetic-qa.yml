@@ -1,0 +1,53 @@
+name: AWB Tracking Synthetic QA
+on:
+  push:
+    branches:
+      - ui/remove-dashboard-tab-20261201
+    paths:
+      - dashboard_source/awb_tracking_readonly.py
+      - dashboard_source/requirements.txt
+      - dashboard_source/index.html
+      - deployment/reporting_staging/app.py
+      - deployment/reporting_staging/requirements.txt
+      - tests/test_awb_tracking_readonly.py
+      - .github/workflows/awb-tracking-synthetic-qa.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-and-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install isolated test dependencies
+        run: python -m pip install 'Flask>=3.1,<4' 'requests>=2.32,<3' 'defusedxml>=0.7.1,<1'
+      - name: Compile AWB gateway and tests
+        run: python -m py_compile dashboard_source/awb_tracking_readonly.py tests/test_awb_tracking_readonly.py
+      - name: Run AWB synthetic unit tests — no network or credentials
+        run: python -m unittest discover -s tests -p test_awb_tracking_readonly.py -v
+      - name: Check UI and read-only release gates
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html=Path('dashboard_source/index.html').read_text()
+          backend=Path('dashboard_source/awb_tracking_readonly.py').read_text()
+          for key in ('id="dil-awb-button"','id="dil-awb"','id="sbi-awb-form"',
+                      'id="sbi-awb-tracking-script"','id="sbi-awb-track"'):
+              assert html.count(key)==1, key
+          assert 'const APPLY_RELEASED = false;' in html
+          assert 'crm.markerp.in' not in html
+          assert 'awb_tracking_viewer' in Path('deployment/reporting_staging/app.py').read_text()
+          assert 'SBI_AWB_TRACKING_ENABLED' in backend
+          assert 'API_HOST = "https://crm.markerp.in"' in backend
+          assert '/run/secrets' in backend
+          print('SBI_AWB_SOURCE_QA=PASS')
+          print('SBI_AWB_NO_LIVE_CREDENTIALS_USED=PASS')
+          print('SBI_AWB_FINANCIAL_APPLY=LOCKED')
+          PY
