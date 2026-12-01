@@ -94,12 +94,71 @@ print("SBI_REPORT_RUNTIME_LAYOUT="+("NEW" if have==wanted else ("OLD" if have==o
 if have==wanted:
  print("SBI_REPORT_GROUP_ALREADY_APPLIED=PASS")
  result=live
-elif have==old or have==former:
- print("SBI_REPORT_GROUP_SOURCE_VERIFIED=PASS")
- result=live.replace(have,wanted,1)
 else:
- stop("STOP_LIVE_REPORT_CONTENT_DRIFT")
-if result.replace(wanted,"",1)!=live.replace(have,"",1):
+ # Import only reviewed nav, report heading, group-grid marker and the matching
+ # tab script. Never overwrite unknown live report forms, scripts or data.
+ nav_start='<nav id="sbi-report-subtabs" role="tablist" aria-label="Report sections">'
+ script_start='<script id="sbi-report-subtabs-script">'
+ footer='<p>Import SOL IDs and invoice numbers as Text in Excel to retain leading zeros.</p>'
+ grid_old='<section class="grid">'
+ grid_new='<section class="grid" id="sbi-single-report-group" aria-labelledby="sbi-single-report-heading">'
+ heading_old='<h2>Reports <small>— Verified Read-only Sources</small></h2>'
+ heading_new='<h2 id="sbi-single-report-heading">Single Report</h2>'
+ style_start='<style id="sbi-report-subtabs-style">'
+ def exact_block(txt,begin,end):
+  if txt.count(begin)!=1:stop("STOP_EXPECTED_APPROVED_MARKER")
+  a=txt.index(begin)
+  b=txt.index(end,a)+len(end)
+  if b<=a:stop("STOP_EXPECTED_APPROVED_END")
+  return txt[a:b]
+ new_nav=exact_block(wanted,nav_start,'</nav>')
+ new_script=exact_block(wanted,script_start,'</script>')
+ new_style=exact_block(wanted,style_start,'</style>')
+ old_nav=exact_block(former,nav_start,'</nav>')
+ old_script=exact_block(former,script_start,'</script>')
+ old_style=exact_block(former,style_start,'</style>')
+ for k in ('id="bulk-report-form"','id="bulk-selected-form"',
+           'id="dil-change-fetch"','id="dil-report-refresh"',
+           'id="ig-gst-report"','id="dil-count-unpaid"','id="dil-count-ok"',
+           'id="dil-count-error-value"','id="dil-count-balance-review"'):
+  if have.count(k)!=1:stop("STOP_LIVE_REPORT_CONTROLS_DRIFT")
+ if have.count('<div class="card">')!=6:
+  stop("STOP_LIVE_REPORT_CARDS_DRIFT")
+ if have.count(footer)!=1:stop("STOP_LIVE_FOOTER_DRIFT")
+ if have.count(grid_old)+have.count(grid_new)!=1:
+  stop("STOP_REPORT_GRID_UNKNOWN")
+ if have.count(heading_old)+have.count(heading_new)!=1:
+  stop("STOP_REPORT_HEADING_UNKNOWN")
+ if have.count(style_start)==0 and have.count(nav_start)==0 and have.count(script_start)==0:
+  print("SBI_REPORT_LIVE_VARIANT=NO_TABS")
+  transformed=have.replace(marker,marker+'\\n'+new_style+'\\n'+new_nav,1)
+  transformed=transformed.replace(footer,footer+'\\n'+new_script,1)
+ elif have.count(style_start)==1 and have.count(nav_start)==1 and have.count(script_start)==1:
+  print("SBI_REPORT_LIVE_VARIANT=TEN_TABS_OR_PARTIAL_GROUP")
+  if old_nav not in have or old_script not in have or old_style not in have:
+   stop("STOP_LIVE_TAB_SCRIPT_DRIFT")
+  transformed=have.replace(old_nav,new_nav,1).replace(old_script,new_script,1)
+ else:
+  stop("STOP_UNRECOGNIZED_REPORT_NAV")
+ if grid_old in transformed:
+  transformed=transformed.replace(grid_old,grid_new,1)
+ if heading_old in transformed:
+  transformed=transformed.replace(heading_old,heading_new,1)
+ for key in ('bulk','selected','audit','gst','single'):
+  if transformed.count('id="sbi-report-tab-'+key+'"')!=1:
+   stop("STOP_NEW_REPORT_TAB_INCOMPLETE")
+ for key in ('unpaid','ok','error','balance','login','failure'):
+  if 'id="sbi-report-tab-'+key+'"' in transformed:
+   stop("STOP_OLD_REPORT_TAB_PRESENT")
+ for api in ('/api/bulk-report/select-invoices-excel',
+             '/api/bulk-report/generate-excel',
+             '/api/reports/reconciliation-changes',
+             '/api/reporting/v2'):
+  if transformed.count(api)!=have.count(api):
+   stop("STOP_REPORT_RUNTIME_API_CHANGED")
+ result=live.replace(have,transformed,1)
+ print("SBI_REPORT_GROUP_LAYOUT_ONLY_FIX=PASS")
+if result.replace(section(result),"",1)!=live.replace(have,"",1):
  stop("STOP_UNRELATED_WORKSPACE_CHANGE")
 for key in ('id="dil-imports"','id="dil-tower"','id="dil-module-preview"',
             'const APPLY_RELEASED = false;'):
