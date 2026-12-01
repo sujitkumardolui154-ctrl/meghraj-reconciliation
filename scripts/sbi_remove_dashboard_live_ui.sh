@@ -89,45 +89,47 @@ for panel,label in (("dil-reports","REPORTS"),
     print(label+"_CONTENT_UNCHANGED=PASS")
 PY
 
-owner="$(sudo docker exec -u 0 "$MAIN" stat -c '%u:%g' /app/index.html)"
-mode="$(sudo docker exec -u 0 "$MAIN" stat -c '%a' /app/index.html)"
+# Inspect file metadata through Docker archive copy instead of docker exec.
+# The runtime may deny root exec/read of /app/index.html.
+sudo docker cp -a "$MAIN:/app/index.html" "$WORK/original-preserved.html"
+owner="$(sudo stat -c '%u:%g' "$WORK/original-preserved.html")"
+mode="$(sudo stat -c '%a' "$WORK/original-preserved.html")"
+sudo cp -a "$WORK/original-preserved.html" "$BACKUP/index.html.preserved"
 echo 'LIVE_FILE_METADATA_READ=PASS'
 changed=0
 rollback() {
   rc=$?
   if [ "$changed" = 1 ]; then
     echo 'UI_ROLLBACK=STARTED'
-    sudo docker cp "$BACKUP/index.html" "$MAIN:/app/index.html" || true
-    sudo docker exec -u 0 "$MAIN" chown "$owner" /app/index.html || true
-    sudo docker exec -u 0 "$MAIN" chmod "$mode" /app/index.html || true
+    sudo docker cp -a "$BACKUP/index.html.preserved" "$MAIN:/app/index.html" || true
     echo 'UI_ROLLBACK=ATTEMPTED'
   fi
   echo "UI_INSTALL_FAILED_CODE=$rc"
 }
 trap rollback ERR
 
+sudo chown --reference="$WORK/original-preserved.html" "$WORK/patched.html"
+sudo chmod --reference="$WORK/original-preserved.html" "$WORK/patched.html"
 changed=1
-sudo docker cp "$WORK/patched.html" "$MAIN:/app/index.html"
-sudo docker exec -u 0 "$MAIN" chown "$owner" /app/index.html
-sudo docker exec -u 0 "$MAIN" chmod "$mode" /app/index.html
-live_sha="$(sudo docker exec -u 0 "$MAIN" sha256sum /app/index.html | awk '{print $1}')"
-expected_sha="$(sha256sum "$WORK/patched.html" | awk '{print $1}')"
+sudo docker cp -a "$WORK/patched.html" "$MAIN:/app/index.html"
+sudo docker cp "$MAIN:/app/index.html" "$WORK/deployed.html"
+sudo chown "$(id -u):$(id -g)" "$WORK/deployed.html"
+chmod 0600 "$WORK/deployed.html"
+python3 scripts/sbi_remove_dashboard_tab.py --verify "$WORK/deployed.html"
+live_sha="$(sha256sum "$WORK/deployed.html" | awk '{print $1}')"
+expected_sha="$(sudo sha256sum "$WORK/patched.html" | awk '{print $1}')"
 test "$live_sha" = "$expected_sha" || {
   echo 'STOP_INSTALLED_UI_BYTES_MISMATCH'; false;
 }
 echo 'LIVE_MAIN_HTML_HASH_MATCH=PASS'
 
-# Read back from the local copy to avoid non-root /app/index.html permission errors.
-sudo docker exec -u 0 -i -w /app "$MAIN" python -B - <<'PY'
-from pathlib import Path
+# Do not depend on permission to open the protected HTML inside app runtime.
+# Route check imports app in its normal, unprivileged runtime identity.
+sudo docker exec -i -w /app "$MAIN" python -B - <<'PY'
 from app import app
-markup=Path("/app/index.html").read_text(encoding="utf-8")
-assert "dil-home" not in markup
-assert 'button.click(); // default to Control Tower' in markup
 routes={str(x):set(x.methods) for x in app.url_map.iter_rules()}
 assert "POST" in routes.get("/api/bulk-report/select-invoices-excel",set())
 assert "POST" in routes.get("/api/bulk-report/generate-excel",set())
-assert '/control-tower?embedded=1' in markup
 print("RUNNING_MAIN_TABS=CONTROL_TOWER_REPORTS_DATABASE_UPDATE")
 print("REPORT_ROUTES_PRESERVED=PASS")
 print("CONTROL_TOWER_EMBED_PRESERVED=PASS")
