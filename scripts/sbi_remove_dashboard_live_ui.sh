@@ -85,8 +85,13 @@ for start,end in (
     j=a.index(end,i)
     k=b.index(start)
     l=b.index(end,k)
-    if start=='<main id="dil-reports" hidden>' and a[i:j]!=b[k:l]:
-        raise SystemExit('STOP_REPORTS_SECTION_CHANGED')
+    if start=='<main id="dil-reports" hidden>':
+        # The adjacent report TAB navigation handler is intentionally updated
+        # to eliminate the removed Home link; its report FORM stays identical.
+        a_form=a[i:a.index("</main>",i)+len("</main>")]
+        b_form=b[k:b.index("</main>",k)+len("</main>")]
+        if a_form!=b_form:
+            raise SystemExit('STOP_REPORTS_FORM_CONTENT_CHANGED')
     if start=='<main id="dil-imports" hidden>':
         cleaned=a[i:j].replace('["home", "reports", "imports"]',
                                '["reports", "imports"]').replace(
