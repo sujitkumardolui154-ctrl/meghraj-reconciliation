@@ -90,6 +90,9 @@
 
 - **16.60G (Firebase Admin credential preflight):** Operator output: `FIREBASE_PROJECT=meghraj-reconciliation`, `CREDENTIAL_ENV=SET`, `CREDENTIAL_FILE=NOT_ACCESSIBLE`, `STAGE16_60G=REVIEW`, `ERROR_CLASS=RuntimeError`, `TEST_EXIT=1`; `FIREBASE_CREDENTIALS_DISCLOSED=NONE`, `FIREBASE_USERS_MODIFIED=NO`, `LIVE_APPLICATION_CHANGED=NO`, `DATABASE_WRITES=NONE`. Firebase Admin API was **not reached** because the isolated app's referenced credential file was missing or unreadable. Preserve the existing QA container and perform read-only mount/identity diagnostics before changing credentials. `REAL_SIGNED_FIREBASE_TO_PG_E2E=PENDING`; `FINANCIAL_APPLY=LOCKED`, `PRODUCTION_RELEASE=BLOCKED`.
 
+
+- **16.60G-R1 (credential mount accessibility):** Operator read-only diagnostic of live vs isolated containers found both `RUNNING=True`, `RUNTIME_UID=10001`, `CREDENTIAL_ENV_SET=True`, `MOUNT_COUNT=1`. Live login container had `CREDENTIAL_FILE_EXISTS=True`, `CREDENTIAL_FILE_READABLE=True`. Isolated QA app had `CREDENTIAL_FILE_EXISTS=False`, `CREDENTIAL_FILE_READABLE=False`. The QA mount is currently only the owner-binding secret directory, not the Firebase Admin credential path. **Diagnosis:** candidate's env points to a credential path unavailable inside its filesystem; no credential values/paths were disclosed or copied. `CONTAINERS_MODIFIED=NONE`, `LIVE_APPLICATION_CHANGED=NO`; signed Firebase session→PG E2E pending. Preserve current QA container and existing evidence. `FINANCIAL_APPLY=LOCKED`; `PRODUCTION_RELEASE=BLOCKED`.
+
 ## Remaining release gates
 1. Actual production-candidate integration review (current GitHub archive is not deployed).
 2. Two real signed Firebase sessions routed through actual HTTPS app and restricted per-user PG logins: **PENDING**.
