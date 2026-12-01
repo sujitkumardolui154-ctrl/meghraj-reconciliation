@@ -10,7 +10,7 @@ if [ "$#" -ne 1 ]; then
 fi
 STAGE="$1"
 case "$STAGE" in
-  dashboard-remove|dashboard-image-build) ;;
+  dashboard-remove|dashboard-image-build|dashboard-inspect) ;;
   *) echo 'STOP_UNAPPROVED_STAGE'; echo 'USAGE: bash scripts/sbi_private_terminal_runner.sh dashboard-remove'; exit 2 ;;
 esac
 
@@ -86,6 +86,16 @@ if [ "$STAGE" = dashboard-remove ]; then
   else
     RC=$?
   fi
+elif [ "$STAGE" = dashboard-inspect ]; then
+  if (
+    set -e
+    bash -n scripts/sbi_inspect_dashboard_live_state.sh
+    bash scripts/sbi_inspect_dashboard_live_state.sh
+  ) > "$RAW" 2>&1; then
+    RC=0
+  else
+    RC=$?
+  fi
 else
   if (
     set -e
@@ -126,7 +136,7 @@ forbid=re.compile(
   r"PAYMENT|INVOICE_NO|CUSTOMER|CLIENT_NAME|BANK_ACCOUNT", re.I
 )
 allowed_prefixes=(
-  "STOP_","SBI_","DASHBOARD_","CONTROL_","REPORTS_",
+  "STOP_","SBI_","DASHBOARD_","CONTROL_","REPORTS_","DATABASE_UPDATE_",
   "FINANCIAL_APPLY","DATABASE_WRITES","FINANCIAL_DATABASE_WRITES",
   "PUBLIC_CADDY","LIVE_MAIN_","LIVE_REPORT_","OTHER_LIVE_",
   "IMAGE_","IMMUTABLE_","CURRENT_LIVE_","CONTAINER_",
