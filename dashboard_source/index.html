@@ -536,6 +536,7 @@ small{color:#9fb1cc}
   }
   function showRecord(data){
     clearResult();
+    result.dataset.proof=JSON.stringify(data.proof||{});
     const booking=data.booking||{},delivery=data.delivery||{},final=data.final||{},last=data.location||{};
     item(summary,"AWB",data.awb_no);
     item(summary,"Current Status",final.Description||delivery.Description);
@@ -630,8 +631,6 @@ small{color:#9fb1cc}
   // Request status only when user opens the AWB module.
   $("dil-awb-button").addEventListener("click",()=>{if(!connected)checkConnection()});
   check.addEventListener("click",checkConnection);
-  const oldShow=showRecord;
-  showRecord=data=>{result.dataset.proof=JSON.stringify(data.proof||{});oldShow(data)};
 })();
 </script>
 
