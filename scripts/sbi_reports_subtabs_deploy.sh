@@ -124,15 +124,15 @@ else:
   if have.count(k)!=1:stop("STOP_LIVE_REPORT_CONTROLS_DRIFT")
  if have.count('<div class="card">')!=6:
   stop("STOP_LIVE_REPORT_CARDS_DRIFT")
- if have.count(footer)!=1:stop("STOP_LIVE_FOOTER_DRIFT")
+ if have.count("</main>")!=1:stop("STOP_LIVE_REPORT_END_DRIFT")
  if have.count(grid_old)+have.count(grid_new)!=1:
   stop("STOP_REPORT_GRID_UNKNOWN")
  if have.count(heading_old)+have.count(heading_new)!=1:
   stop("STOP_REPORT_HEADING_UNKNOWN")
  if have.count(style_start)==0 and have.count(nav_start)==0 and have.count(script_start)==0:
   print("SBI_REPORT_LIVE_VARIANT=NO_TABS")
-  transformed=have.replace(marker,marker+'\\n'+new_style+'\\n'+new_nav,1)
-  transformed=transformed.replace(footer,footer+'\\n'+new_script,1)
+  transformed=have.replace(marker,marker+'\n'+new_style+'\n'+new_nav,1)
+  transformed=transformed.replace("</main>",new_script+'\n'+"</main>",1)
  elif have.count(style_start)==1 and have.count(nav_start)==1 and have.count(script_start)==1:
   print("SBI_REPORT_LIVE_VARIANT=TEN_TABS_OR_PARTIAL_GROUP")
   if old_nav not in have or old_script not in have or old_style not in have:
