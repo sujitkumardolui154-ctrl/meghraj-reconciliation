@@ -39,7 +39,11 @@ mkdir -p "$WORKROOT"
 chmod 0700 "$WORKROOT"
 WORK="$(mktemp -d "$WORKROOT/dashboardless.XXXXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
-sudo docker cp "$MAIN:/app/index.html" "$WORK/index.html"
+sudo docker cp -a "$MAIN:/app/index.html" "$WORK/index-preserved.html"
+file_owner="$(sudo stat -c '%u' "$WORK/index-preserved.html")"
+file_group="$(sudo stat -c '%g' "$WORK/index-preserved.html")"
+file_mode="$(sudo stat -c '%a' "$WORK/index-preserved.html")"
+sudo cp "$WORK/index-preserved.html" "$WORK/index.html"
 sudo chown "$(id -u):$(id -g)" "$WORK/index.html"
 python3 scripts/sbi_remove_dashboard_tab.py --verify "$WORK/index.html"
 echo 'LIVE_DASHBOARD_REMOVAL_VERIFIED=PASS'
@@ -65,9 +69,6 @@ test "$(sudo docker image inspect "$base_image_ref" --format '{{.Id}}')" = "$bas
 }
 runtime_user="$(sudo docker inspect "$MAIN" --format '{{.Config.User}}')"
 if [ -z "$runtime_user" ]; then runtime_user=root; fi
-file_owner="$(sudo docker exec "$MAIN" stat -c '%u' /app/index.html)"
-file_group="$(sudo docker exec "$MAIN" stat -c '%g' /app/index.html)"
-file_mode="$(sudo docker exec "$MAIN" stat -c '%a' /app/index.html)"
 revision="$(git rev-parse --short=12 HEAD)"
 image="sbi-reporting-main:without-dashboard-$revision"
 if sudo docker image inspect "$image" >/dev/null 2>&1; then
