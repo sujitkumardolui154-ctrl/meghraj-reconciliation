@@ -469,12 +469,7 @@ small{color:#9fb1cc}
   <button type="button" role="tab" id="sbi-report-tab-selected" aria-selected="false" aria-controls="bulk-selected-report">Selected Invoices</button>
   <button type="button" role="tab" id="sbi-report-tab-audit" aria-selected="false" aria-controls="dil-reconciliation-changes">Upload Audit</button>
   <button type="button" role="tab" id="sbi-report-tab-gst" aria-selected="false" aria-controls="ig-gst-report">GST Report</button>
-  <button type="button" role="tab" id="sbi-report-tab-unpaid" aria-selected="false" aria-controls="sbi-report-panel-unpaid">Unpaid</button>
-  <button type="button" role="tab" id="sbi-report-tab-ok" aria-selected="false" aria-controls="sbi-report-panel-ok">OK</button>
-  <button type="button" role="tab" id="sbi-report-tab-error" aria-selected="false" aria-controls="sbi-report-panel-error">Error Value</button>
-  <button type="button" role="tab" id="sbi-report-tab-balance" aria-selected="false" aria-controls="sbi-report-panel-balance">Balance Review</button>
-  <button type="button" role="tab" id="sbi-report-tab-login" aria-selected="false" aria-controls="sbi-report-panel-login">Login</button>
-  <button type="button" role="tab" id="sbi-report-tab-failure" aria-selected="false" aria-controls="sbi-report-panel-failure">Failure</button>
+  <button type="button" role="tab" id="sbi-report-tab-single" aria-selected="false" aria-controls="sbi-single-report-group">Single Report</button>
 </nav>
 <!-- B12.5 GST source-layout preview: no request handlers, export or data connectivity. -->
 <section class="card" id="ig-gst-report" aria-labelledby="ig-gst-title"><fieldset disabled class="b12-locked-fields">
@@ -721,13 +716,13 @@ small{color:#9fb1cc}
 })();
 </script>
 
-<h2>Reports <small>— Verified Read-only Sources</small></h2>
+<h2 id="sbi-single-report-heading">Single Report</h2>
 <p>Reports require a certified private 53-column snapshot. Unverified data excluded; financial DB not connected.</p>
 <p>Unpaid, OK, Error and Balance Review are source labels, not settlement proof. No reconciliation.</p>
 <button type="button" id="dil-report-refresh">Refresh report availability</button>
 <p id="dil-report-message" role="status" aria-live="polite">
 Open Reports to check availability.</p>
-<section class="grid">
+<section class="grid" id="sbi-single-report-group" aria-labelledby="sbi-single-report-heading">
 <div class="card">
 <h2>Unpaid Invoice Report</h2>
 <p>Payment Received blank or zero; positive and invalid amounts excluded.</p>
@@ -770,64 +765,56 @@ Open Reports to check availability.</p>
   const root = document.getElementById("dil-reports");
   const nav = document.getElementById("sbi-report-subtabs");
   const byId = id => document.getElementById(id);
-  const catalog = root.querySelector(":scope > section.grid");
-  const titles = ["Login Report", "Failure Report"];
+  if (!root || !nav) return;
+  const catalog = byId("sbi-single-report-group");
   const cards = catalog ? [...catalog.children].filter(el => el.classList.contains("card")) : [];
-  if (!root || !nav || !catalog || cards.length !== 6 ||
-      cards[4].querySelector("h2")?.textContent.trim() !== titles[0] ||
-      cards[5].querySelector("h2")?.textContent.trim() !== titles[1]) {
-    console.error("Report sub-tab layout could not be verified.");
-    return;
-  }
-  const keys = ["bulk","selected","audit","gst","unpaid","ok","error","balance","login","failure"];
+  if (!catalog || cards.length !== 6 ||
+      cards[4].querySelector("h2")?.textContent.trim() !== "Login Report" ||
+      cards[5].querySelector("h2")?.textContent.trim() !== "Failure Report") return;
+  const keys = ["bulk","selected","audit","gst","single"];
   const sources = {
-    bulk:byId("bulk-report"),
-    selected:byId("bulk-selected-report"),
-    audit:byId("dil-reconciliation-changes"),
-    gst:byId("ig-gst-report"),
-    unpaid:cards[0], ok:cards[1], error:cards[2],
-    balance:cards[3], login:cards[4], failure:cards[5]
+    bulk: byId("bulk-report"),
+    selected: byId("bulk-selected-report"),
+    audit: byId("dil-reconciliation-changes"),
+    gst: byId("ig-gst-report"),
+    single: catalog
   };
-  for (const key of keys) {
-    if (!sources[key] || !byId("sbi-report-tab-"+key)) return;
-    if (sources[key].classList.contains("card") && !sources[key].id)
-      sources[key].id = "sbi-report-panel-"+key;
-  }
-  const catalogHeader = [...root.children].find(el =>
-    el.tagName === "H2" && el.textContent.trim().startsWith("Reports"));
-  const catalogMessage = byId("dil-report-message");
-  const catalogRefresh = byId("dil-report-refresh");
+  const heading = byId("sbi-single-report-heading");
+  const msg = byId("dil-report-message");
+  const refresh = byId("dil-report-refresh");
   const gstNote = root.querySelector(".b12-gst-preview-label");
-  if (!catalogHeader || !catalogMessage || !catalogRefresh || !gstNote) return;
-  const catalogCopy = [
-    catalogHeader, catalogHeader.nextElementSibling,
-    catalogHeader.nextElementSibling?.nextElementSibling,
-    catalogRefresh, catalogMessage, catalog.nextElementSibling
-  ].filter(Boolean);
+  if (!heading || !msg || !refresh || !gstNote) return;
+  const notices = [
+    heading, heading.nextElementSibling, heading.nextElementSibling?.nextElementSibling,
+    refresh, msg, catalog.nextElementSibling
+  ];
+  if (notices.some(el => !el)) return;
+  if (keys.some(k => !sources[k] || !byId("sbi-report-tab-"+k))) return;
   function activate(key, moveFocus = false) {
     if (!sources[key]) return;
-    keys.forEach(name => {
-      const active = name === key;
-      const tab = byId("sbi-report-tab-"+name);
+    keys.forEach(k => {
+      const active = k === key;
+      const tab = byId("sbi-report-tab-"+k);
       tab.setAttribute("aria-selected", String(active));
       tab.tabIndex = active ? 0 : -1;
-      sources[name].hidden = !active;
+      sources[k].hidden = !active;
     });
-    const showingCatalog = ["unpaid","ok","error","balance","login","failure"].includes(key);
-    catalog.hidden = !showingCatalog;
-    catalogCopy.forEach(el => { el.hidden = !showingCatalog; });
+    // All six original reports remain together under Single Report.
+    const grouped = key === "single";
+    cards.forEach(card => { card.hidden = false; });
+    notices.forEach(el => { el.hidden = !grouped; });
     gstNote.hidden = key !== "gst";
     if (moveFocus) byId("sbi-report-tab-"+key).focus();
   }
-  keys.forEach((key,index) => {
-    const tab = byId("sbi-report-tab-"+key);
-    tab.addEventListener("click", () => activate(key));
+  keys.forEach((k,i) => {
+    const tab = byId("sbi-report-tab-"+k);
+    tab.addEventListener("click", () => activate(k));
     tab.addEventListener("keydown", event => {
       let next;
-      if (event.key === "ArrowRight") next = (index + 1) % keys.length;
-      else if (event.key === "ArrowLeft") next = (index + keys.length - 1) % keys.length;
+      if (event.key === "ArrowRight") next = (i+1)%keys.length;
+      else if (event.key === "ArrowLeft") next = (i+keys.length-1)%keys.length;
       else if (event.key === "Home") next = 0;
-      else if (event.key === "End") next = keys.length - 1;
+      else if (event.key === "End") next = keys.length-1;
       else return;
       event.preventDefault();
       activate(keys[next],true);
