@@ -17,6 +17,7 @@ test "$(sudo docker inspect "$MAIN" --format '{{.State.Running}}')" = true || {
  echo 'STOP_MAIN_NOT_RUNNING'; exit 1; }
 sudo docker exec "$CADDY" grep -Fq "$MAIN:8080" /etc/caddy/Caddyfile || {
  echo 'STOP_CADDY_UPSTREAM_DRIFT'; exit 1; }
+echo 'SBI_REPORT_INFRA_PREFLIGHT=PASS'
 WORK="$(mktemp -d /tmp/sbi-reports-subtabs.XXXXXXXX)"
 ROOT=/home/ubuntu/sbi-bulk-report-integration/ui-rollbacks
 mkdir -p "$ROOT"
@@ -43,6 +44,11 @@ sudo chown "$(id -u):$(id -g)" "$WORK/prior.html" "$WORK/next.html"
 python3 - "$WORK/prior.html" "$WORK/next.html" <<'PY'
 from pathlib import Path
 import subprocess,sys
+
+def stop(code):
+ print(code+'=BLOCKED')
+ raise SystemExit(1)
+
 prior_file,next_file=map(Path,sys.argv[1:])
 live=prior_file.read_text(encoding="utf-8")
 base=subprocess.check_output(
@@ -53,34 +59,38 @@ approved=Path("dashboard_source/index.html").read_text(encoding="utf-8")
 marker='<main id="dil-reports" hidden>'
 end='</main>'
 def section(s):
- if s.count(marker)!=1:raise SystemExit("STOP_REPORT_MAIN_NOT_UNIQUE")
+ if s.count(marker)!=1:stop("STOP_REPORT_MAIN_NOT_UNIQUE")
  a=s.index(marker); b=s.index(end,a)+len(end)
- if b<=a:raise SystemExit("STOP_REPORT_MAIN_END_MISSING")
+ if b<=a:stop("STOP_REPORT_MAIN_END_MISSING")
  return s[a:b]
 old=section(base);former=section(ten);wanted=section(approved)
+print("SBI_REPORT_SOURCE_FILES=READY")
 if (base.replace(old,"",1)!=ten.replace(former,"",1) or
     ten.replace(former,"",1)!=approved.replace(wanted,"",1)):
- raise SystemExit("STOP_SOURCE_REPORT_ONLY_PARITY")
+ stop("STOP_SOURCE_REPORT_ONLY_PARITY")
+print("SBI_REPORT_SOURCE_DELTA=PASS")
 for key in ('id="bulk-report-form"','id="bulk-selected-form"',
             'id="dil-change-fetch"','id="dil-report-refresh"',
             'id="dil-count-unpaid"','id="dil-count-ok"',
             'id="dil-count-error-value"','id="dil-count-balance-review"'):
  for txt in (old,former,wanted):
-  if txt.count(key)!=1:raise SystemExit("STOP_REPORT_CONTROL_MISMATCH")
+  if txt.count(key)!=1:stop("STOP_REPORT_CONTROL_MISMATCH")
 for api in ('/api/bulk-report/select-invoices-excel',
             '/api/bulk-report/generate-excel',
             '/api/reports/reconciliation-changes',
             '/api/reporting/v2'):
  if old.count(api)!=wanted.count(api):
-  raise SystemExit("STOP_REPORT_REQUEST_CHANGED")
+  stop("STOP_REPORT_REQUEST_CHANGED")
 for name in ('bulk','selected','audit','gst','single'):
  if wanted.count('id="sbi-report-tab-'+name+'"')!=1:
-  raise SystemExit("STOP_GROUPED_NAV_INCOMPLETE")
+  stop("STOP_GROUPED_NAV_INCOMPLETE")
 if wanted.count('<div class="card">')!=6 or wanted.count('id="sbi-single-report-group"')!=1:
- raise SystemExit("STOP_SINGLE_REPORT_GROUP_NOT_SIX")
+ stop("STOP_SINGLE_REPORT_GROUP_NOT_SIX")
 if wanted.count('<h2 id="sbi-single-report-heading">Single Report</h2>')!=1:
- raise SystemExit("STOP_SINGLE_REPORT_HEADING")
+ stop("STOP_SINGLE_REPORT_HEADING")
+print("SBI_REPORT_CANONICAL_STRUCTURE=PASS")
 have=section(live)
+print("SBI_REPORT_RUNTIME_LAYOUT="+("NEW" if have==wanted else ("OLD" if have==old else ("TEN" if have==former else "DRIFT"))))
 if have==wanted:
  print("SBI_REPORT_GROUP_ALREADY_APPLIED=PASS")
  result=live
@@ -88,12 +98,12 @@ elif have==old or have==former:
  print("SBI_REPORT_GROUP_SOURCE_VERIFIED=PASS")
  result=live.replace(have,wanted,1)
 else:
- raise SystemExit("STOP_LIVE_REPORT_CONTENT_DRIFT")
+ stop("STOP_LIVE_REPORT_CONTENT_DRIFT")
 if result.replace(wanted,"",1)!=live.replace(have,"",1):
- raise SystemExit("STOP_UNRELATED_WORKSPACE_CHANGE")
+ stop("STOP_UNRELATED_WORKSPACE_CHANGE")
 for key in ('id="dil-imports"','id="dil-tower"','id="dil-module-preview"',
             'const APPLY_RELEASED = false;'):
- if key not in result:raise SystemExit("STOP_WORKSPACE_OR_FINANCIAL_LOCK_MISSING")
+ if key not in result:stop("STOP_WORKSPACE_OR_FINANCIAL_LOCK_MISSING")
 next_file.write_text(result,encoding="utf-8")
 print("SBI_REPORT_PARENT_SUBTABS=5")
 print("SBI_SINGLE_REPORT_HEADING=PASS")
