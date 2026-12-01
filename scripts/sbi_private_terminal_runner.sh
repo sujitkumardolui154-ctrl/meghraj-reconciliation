@@ -5,7 +5,10 @@
 set -Eeuo pipefail
 umask 077
 
-STAGE="$(printf '%s' "$1")"
+if [ "$#" -ne 1 ]; then
+  echo 'USAGE: bash scripts/sbi_private_terminal_runner.sh dashboard-remove'; exit 2
+fi
+STAGE="$1"
 case "$STAGE" in
   dashboard-remove|dashboard-image-build) ;;
   *) echo 'STOP_UNAPPROVED_STAGE'; echo 'USAGE: bash scripts/sbi_private_terminal_runner.sh dashboard-remove'; exit 2 ;;
@@ -18,6 +21,19 @@ PRIVATE_URL=https://github.com/sujitkumardolui154-ctrl/sbi-qa-report-private.git
 PRIVATE_PREFIX=terminal-evidence/sbi-workspace
 
 cd "$REPO"
+
+# Independently check that this repository is NOT public without sending
+# credentials to GitHub's public API. A private repository returns 404 to
+# unauthenticated metadata requests; clone below separately verifies access.
+visibility_http="$(curl --noproxy '*' --silent --show-error \
+  --connect-timeout 6 --max-time 12 -o /dev/null -w '%{http_code}' \
+  https://api.github.com/repos/sujitkumardolui154-ctrl/sbi-qa-report-private || true)"
+case "$visibility_http" in
+  404) echo 'PRIVATE_GITHUB_PUBLIC_VISIBILITY=NOT_ACCESSIBLE_ANONYMOUSLY' ;;
+  200) echo 'STOP_EVIDENCE_REPOSITORY_IS_PUBLIC'; exit 1 ;;
+  *) echo "STOP_EVIDENCE_REPO_PRIVACY_UNVERIFIED_HTTP=$visibility_http"; exit 1 ;;
+esac
+
 test "$(git branch --show-current)" = ui/remove-dashboard-tab-20261201 || {
   echo 'STOP_WRONG_WORKTREE_BRANCH'; exit 1;
 }
