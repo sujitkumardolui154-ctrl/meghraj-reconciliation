@@ -88,7 +88,7 @@ small{color:#9fb1cc}
   <section class="card" id="b12-preview-head">
     <h2>B12.5 — Personal Browser Modules</h2>
     <p><strong>READ-ONLY UI PREVIEW — NOT CONNECTED TO LIVE INVOICES</strong></p>
-    <p>This is the approved development layout. Buttons and fields are disabled until data, security and runtime checks pass. No invoices, credit notes, GST reports or payments are generated here.</p>
+    <p>Explore Invoice and Credit Note inputs locally; lookups, saving, export, finalization and all financial operations remain locked until the separate QA and release approvals pass. No live invoice data is accessed here.</p>
     <div class="b12-preview-grid">
       <div>Invoice Generator v2 <small>UI Preview</small></div>
       <div>Credit Note <small>UI Preview</small></div>
@@ -458,7 +458,7 @@ small{color:#9fb1cc}
     const dateTo = document.getElementById("b12-export-to");
     const month = document.getElementById("b12-export-month");
     function plan() {
-      const raw = input.value.toUpperCase().split(/[\\s,;]+/).filter(Boolean);
+      const raw = input.value.toUpperCase().split(/[\s,;]+/).filter(Boolean);
       const distinct = [...new Set(raw)];
       const valid = distinct.filter(x => /^MXP[0-9]{4,10}$/.test(x)).slice(0,500);
       const invalid = distinct.length - valid.length;
