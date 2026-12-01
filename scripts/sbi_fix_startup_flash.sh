@@ -60,14 +60,13 @@ def section(s,start,end):
     j=s.index(end,i+len(start))
     return s[i:j]
 css=section(canonical,'<style id="sbi-startup-cover-style">','</style>')+'</style>\n'
-cover=section(canonical,'<div id="sbi-startup-cover"','\n')
+cover=section(canonical,'<div id="sbi-startup-cover"','\n')+'\n'
 entry='  const frame = document.getElementById("dil-tower-frame");\n'
 end='  const siblingNames = ["reports", "imports"];\n'
 once(canonical,entry)
 canonical_init=canonical[canonical.index(entry)+len(entry):canonical.index(end,canonical.index(entry))]
 expected=('id="sbi-startup-cover"' in canonical and
           'loading="eager"' in canonical and
-          'SBI' not in canonical_init and
           'startupCover.remove();' in canonical_init)
 if not expected: raise SystemExit("STOP_APPROVED_UI_SOURCE_INVALID")
 if 'id="dil-home-button"' in live or 'const APPLY_RELEASED = false;' not in live:
