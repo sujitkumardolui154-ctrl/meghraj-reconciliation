@@ -44,49 +44,19 @@ small{color:#9fb1cc}
 #dil-reports button:disabled{opacity:.5;cursor:not-allowed}
 #dil-report-message{white-space:pre-wrap}
 </style>
-<nav class="dil-nav" aria-label="Dashboard sections">
-<button type="button" id="dil-home-button"
- aria-controls="dil-home" aria-pressed="true">Dashboard</button>
-<button type="button" id="dil-tower-button" aria-controls="dil-tower" aria-pressed="false">Control Tower</button>
+<nav class="dil-nav" aria-label="Workspace sections">
+<button type="button" id="dil-tower-button" aria-controls="dil-tower" aria-pressed="true">Control Tower</button>
 <button type="button" id="dil-reports-button"
  aria-controls="dil-reports" aria-pressed="false">Reports</button>
 
 <button type="button" id="dil-imports-button"
  aria-controls="dil-imports" aria-pressed="false">Database Update</button>
 </nav>
-<main id="dil-tower" hidden>
+<main id="dil-tower">
   <section id="dil-tower-panel" aria-label="SBI Engineering Control Tower">
     <iframe id="dil-tower-frame" title="SBI engineering Control Tower" data-src="/control-tower?embedded=1" referrerpolicy="no-referrer" loading="lazy"></iframe>
   </section>
 </main>
-<main id="dil-home">
-<section class="dash-hero" aria-labelledby="dash-hero-title"><div><p class="dash-overline">PROJECT COMMAND CENTER</p><h2 id="dash-hero-title">Plan, monitor and deliver with confidence.</h2><p>Follow source-backed release progress and manage your personal work inside Control Tower. Financial processing remains securely restricted.</p></div><button type="button" id="open-control-tower" onclick="document.getElementById('dil-tower-button').click()">Open Control Tower</button></section>
-<section class="grid">
-<div class="card">
-<h2>Project oversight</h2>
-<span class="status warn">SOURCE-BACKED</span>
-<p>Review priority gates and engineering evidence in Control Tower. Live agent telemetry is not connected.</p>
-</div>
-<div class="card">
-<h2>Independent QA</h2>
-<span class="status warn">REVIEW REQUIRED</span>
-<p>Q218-D01 and SBISA_NEGATIVE require verification</p>
-</div>
-<div class="card">
-<h2>Engineering pipeline</h2>
-<span class="status">SOURCE TRACKING</span>
-<p>Development, testing and stage history are available in Control Tower.</p>
-</div>
-<div class="card">
-<h2>Financial Engine</h2>
-<span class="status bad">DISABLED</span>
-<p>Production reconciliation remains blocked</p>
-</div>
-</section>
-
-
-</main>
-
 <main id="dil-reports" hidden>
 <!-- Selected-Invoice Bulk Report: read-only database lookup; no financial writes. -->
 <section class="card" id="bulk-selected-report" aria-labelledby="bulk-selected-title">
@@ -379,9 +349,7 @@ numbers to preserve leading zeros.</small></p>
 <script>
 
 (() => {
-  const home = document.getElementById("dil-home");
   const reports = document.getElementById("dil-reports");
-  const homeButton = document.getElementById("dil-home-button");
   const reportsButton = document.getElementById("dil-reports-button");
   const refresh = document.getElementById("dil-report-refresh");
   const message = document.getElementById("dil-report-message");
@@ -476,17 +444,8 @@ numbers to preserve leading zeros.</small></p>
     }
   }
 
-  homeButton.addEventListener("click", () => {
-    home.hidden = false;
-    reports.hidden = true;
-    homeButton.setAttribute("aria-pressed", "true");
-    reportsButton.setAttribute("aria-pressed", "false");
-  });
-
   reportsButton.addEventListener("click", () => {
-    home.hidden = true;
     reports.hidden = false;
-    homeButton.setAttribute("aria-pressed", "false");
     reportsButton.setAttribute("aria-pressed", "true");
     loadReports();
   });
@@ -829,13 +788,13 @@ Reports include new invoices only after an import completes. Preview alone does 
   let busy = false, current = null, rejected = [], logReady = false;
 
   tab.addEventListener("click", () => {
-    for (const name of ["home", "reports", "imports"]) {
+    for (const name of ["reports", "imports"]) {
       $("dil-" + name).hidden = name !== "imports";
       $("dil-" + name + "-button").setAttribute(
         "aria-pressed", String(name === "imports"));
     }
   });
-  for (const name of ["home", "reports"]) {
+  for (const name of ["reports"]) {
     $("dil-" + name + "-button").addEventListener("click", () => {
       panel.hidden = true;
       tab.setAttribute("aria-pressed", "false");
@@ -1043,7 +1002,7 @@ Reports include new invoices only after an import completes. Preview alone does 
   const tower = document.getElementById("dil-tower");
   const button = document.getElementById("dil-tower-button");
   const frame = document.getElementById("dil-tower-frame");
-  const siblingNames = ["home", "reports", "imports"];
+  const siblingNames = ["reports", "imports"];
   let resized = false;
   button.addEventListener("click", () => {
     siblingNames.forEach(name => {
@@ -1077,6 +1036,7 @@ Reports include new invoices only after an import completes. Preview alone does 
       }
     } catch { /* Keep a usable fixed-height fallback. */ }
   });
+  button.click(); // default to Control Tower after listeners initialize
 })();
 </script>
 <script src="/account.js" defer></script>
