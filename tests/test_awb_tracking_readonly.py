@@ -37,7 +37,7 @@ class AwbTrackingTests(unittest.TestCase):
         self.client = self.app.test_client()
         self.env = patch.dict(os.environ, {"SBI_AWB_TRACKING_ENABLED": "0"})
         self.env.start()
-        self.permission = True
+        type(self).permission = True
         awb._rate.clear()
         awb._token_cache.update(value=None, expires=0)
 
