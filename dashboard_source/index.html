@@ -97,6 +97,18 @@ small{color:#9fb1cc}
       <div>Verified SBI SOL Master <small>Not Connected</small></div>
     </div>
   </section>
+  <style id="b12-subtab-style">
+  .b12-subtabs{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 10px}
+  .b12-subtabs button{background:#1c3557;border:1px solid #4c6f9a;color:#edf4ff}
+  .b12-subtabs button[aria-selected="true"]{background:#2879d5;outline:2px solid #a9d5ff}
+  .b12-subpanel[hidden]{display:none!important}
+  </style>
+  <nav class="b12-subtabs" role="tablist" aria-label="Invoice and Credit Note modules">
+    <button id="b12-invoice-tab" type="button" role="tab" aria-controls="b12-invoice-panel" aria-selected="true">Invoice</button>
+    <button id="b12-credit-tab" type="button" role="tab" aria-controls="b12-credit-panel" aria-selected="false">Credit Note</button>
+    <button id="b12-other-tab" type="button" role="tab" aria-controls="b12-other-panel" aria-selected="false">Other Previews</button>
+  </nav>
+  <div class="b12-subpanel" id="b12-invoice-panel" role="tabpanel" aria-labelledby="b12-invoice-tab">
   <section class="card" id="ig-invoice-generator" aria-labelledby="ig-invoice-title"><fieldset disabled class="b12-locked-fields">
   <style>
     #ig-invoice-generator .ig-v2-panel {border:1px solid #dce5f0;border-radius:10px;margin:13px 0;padding:15px;background:#fff}
@@ -249,6 +261,8 @@ small{color:#9fb1cc}
   <pre id="ig-message" style="white-space:pre-wrap;overflow-wrap:anywhere"
        role="status" aria-live="polite">Invoice UI v2: Load approved branch data to begin.</pre>
 </fieldset></section>
+  </div>
+  <div class="b12-subpanel" id="b12-credit-panel" role="tabpanel" aria-labelledby="b12-credit-tab" hidden>
   <section class="card" id="ig-credit-notes" aria-labelledby="ig-cn-title"><fieldset disabled class="b12-locked-fields">
   <h2 id="ig-cn-title">Generate Credit Note — Meghraj Express</h2>
   <p>Enter the credit note number and date manually. The SBI original invoice
@@ -293,6 +307,8 @@ small{color:#9fb1cc}
   <div id="ig-cn-found" role="region" aria-label="Verified source invoice lookup"
        style="overflow-x:auto"></div>
 </fieldset></section>
+  </div>
+  <div class="b12-subpanel" id="b12-other-panel" role="tabpanel" aria-labelledby="b12-other-tab" hidden>
   <section class="card" id="ig-cancellation" aria-labelledby="ig-cancellation-title"><fieldset disabled class="b12-locked-fields">
   <h2 id="ig-cancellation-title">Invoice Cancellation / Number Void Register</h2>
   <p>Cancel a finalized invoice or void a manually allocated but unused MXP number.
@@ -335,6 +351,25 @@ small{color:#9fb1cc}
   </div>
 </fieldset></section>
   <section class="card"><h2>Payment Reconciliation — Preflight</h2><p>Planned checks: SOL-to-branch mapping, narration period, duplicates, TDS and provisional allocations. Data source not connected; no matching or settlement has run.</p><p><strong>Financial Apply: LOCKED</strong></p></section>
+  </div>
+  <script id="b12-subtab-script">
+  (() => {
+    "use strict";
+    const names = ["invoice","credit","other"];
+    const activate = selected => {
+      names.forEach(name => {
+        document.getElementById("b12-"+name+"-panel").hidden = name !== selected;
+        document.getElementById("b12-"+name+"-tab")
+          .setAttribute("aria-selected", String(name === selected));
+      });
+    };
+    names.forEach(name => {
+      document.getElementById("b12-"+name+"-tab")
+        .addEventListener("click", () => activate(name));
+    });
+    activate("invoice");
+  })();
+  </script>
 </main>
 <main id="dil-reports" hidden>
 <!-- B12.5 GST source-layout preview: no request handlers, export or data connectivity. -->
