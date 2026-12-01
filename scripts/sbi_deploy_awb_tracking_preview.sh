@@ -112,16 +112,24 @@ test "$(sha256sum "$WORK/deployed.html" | awk '{print $1}')" = \
  "$(sudo sha256sum "$WORK/after.html" | awk '{print $1}')" || {
  echo 'STOP_DEPLOYED_HTML_HASH';exit 1; }
 echo 'SBI_AWB_UI_HASH_PARITY=PASS'
-sudo docker exec "$MAIN" python -B -c \
- 'from pathlib import Path; s=Path("/app/index.html").read_text(); assert "id=\"dil-awb\"" in s and "id=\"sbi-awb-tracking-script\"" in s and "const APPLY_RELEASED = false;" in s' || {
- echo 'STOP_MAIN_HTML_READ';exit 1; }
+python3 - "$WORK/deployed.html" <<'PY'
+from pathlib import Path
+import sys
+s=Path(sys.argv[1]).read_text(encoding="utf-8")
+for marker in ('id="dil-awb"','id="sbi-awb-tracking-script"','const APPLY_RELEASED = false;'):
+ if s.count(marker)!=1:raise SystemExit("STOP_AWB_DEPLOYED_MARKER=BLOCKED")
+print("SBI_AWB_RUNTIME_HTML_MARKERS=PASS")
+PY
+sudo docker exec "$MAIN" sh -c 'test -r /app/index.html' || {
+ echo 'STOP_AWB_RUNTIME_READ_PERMISSION=BLOCKED';exit 1; }
+echo 'SBI_AWB_RUNTIME_HTML_READ=PASS'
 login="$(curl --noproxy '*' --resolve "$HOST:443:127.0.0.1" \
  -sS --max-time 12 -o /dev/null -w '%{http_code}' "https://$HOST/login" 2>/dev/null || true)"
-test "$login" = 200 || {echo 'STOP_LOGIN_HTTP';exit 1;}
+test "$login" = 200 || {echo 'STOP_LOGIN_HTTP=BLOCKED';exit 1;}
 anon="$(curl --noproxy '*' --resolve "$HOST:443:127.0.0.1" \
  -sS --max-time 12 -o /dev/null -w '%{http_code}' "https://$HOST/api/bulk-report/status" 2>/dev/null || true)"
 case "$anon" in 401|403) echo 'SBI_AWB_EXISTING_AUTH_GUARD=PASS';; *)
- echo 'STOP_REPORT_AUTH_GUARD';exit 1;;
+ echo 'STOP_REPORT_AUTH_GUARD=BLOCKED';exit 1;;
 esac
 SUCCESS=1
 echo 'SBI_AWB_TRACKING_TAB=DEPLOYED'
