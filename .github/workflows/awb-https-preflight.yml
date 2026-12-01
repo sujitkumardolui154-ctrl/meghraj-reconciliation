@@ -1,0 +1,34 @@
+name: AWB HTTPS preflight (no secrets)
+
+on:
+  push:
+    branches:
+      - qa/awb-activation-preflight-20261202
+    paths:
+      - ".github/workflows/awb-https-preflight.yml"
+      - "scripts/awb_tls_preflight.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sslip-and-provider-tls:
+    name: Credential-free connectivity checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check out QA branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify host TLS and SBI login
+        run: python3 scripts/awb_tls_preflight.py
+      - name: Preserve safety status
+        if: always()
+        run: |
+          echo "AWB_AUTH=NOT_TESTED"
+          echo "AWB_POD_DRS=NOT_TESTED"
+          echo "LIVE_AWB=BLOCKED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
