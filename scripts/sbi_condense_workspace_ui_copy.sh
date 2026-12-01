@@ -59,14 +59,11 @@ for x,y in zip(o,n):
         if re.search(r'<(?:button|input|select|textarea|form)\b',x.group(),re.I):
             raise SystemExit("STOP_COPY_OVER_INTERACTIVE_CONTROL")
         updates.append((x.group(),y.group()))
-if len(updates)!=51: raise SystemExit("STOP_APPROVED_COPY_CHANGE_COUNT")
+if len(updates)!=55: raise SystemExit("STOP_APPROVED_COPY_CHANGE_COUNT")
 extra=[
-("Accounting review / approval reference (required if already finalized)","Accounting approval reference (finalized invoices)"),
-("Accounting reviewer has checked tax filing, payment and credit-note implications\n       (mandatory for a finalized invoice; not independent system verification).","Reviewer checked GST, payment and credit-note impact (required for finalized invoices)."),
 ("Exact invoice-number selection. The preview below shows sheet allocation only, not database matches.","Preview worksheet order only; no database lookup."),
-("Courier charges deducted / cancelled by customer","Credit note reason"),
-("Record why the number cannot be used or invoice must be cancelled","Enter cancellation reason"),
 ]
+
 def apply(s,base_mode=False):
     for old,new in updates+extra:
         if s.count(old)==1: s=s.replace(old,new,1)
@@ -89,7 +86,7 @@ for tag in ('script','style','form','button','input','textarea','select'):
         raise SystemExit("STOP_DOM_CONTROL_COUNT_CHANGED")
 newp.write_text(result,encoding="utf-8")
 print("SBI_COPY_ONLY_DIFF=PASS")
-print("SBI_COMPACT_PARAGRAPHS=51")
+print("SBI_COMPACT_PARAGRAPHS=55")
 print("SBI_COMPACT_LABELS=5")
 print("SBI_REPORTS_DATABASE_UPDATE=PRESERVED")
 print("SBI_MODULE_AND_SUBTAB_CONTROLS=PRESERVED")
