@@ -106,10 +106,11 @@ def _get_xml(endpoint, params):
         if response.status_code != 200 or response.is_redirect:
             raise ProviderError("PROVIDER_UNAVAILABLE")
         data = bytearray()
+        proof_paths = {"API_DRS.aspx", "API_POD.aspx", "API_DigitalSignature.aspx"}
+        byte_cap = (MAX_IMAGE * 2) if endpoint in proof_paths else MAX_XML
         for part in response.iter_content(chunk_size=8192):
             data.extend(part)
-            if len(data) > MAX_XML if endpoint not in
-                    {"API_DRS.aspx","API_POD.aspx","API_DigitalSignature.aspx"} else len(data) > (MAX_IMAGE * 2):
+            if len(data) > byte_cap:
                 raise ProviderError("RESPONSE_TOO_LARGE")
         return bytes(data)
     except (requests.exceptions.RequestException, OSError):
@@ -205,7 +206,7 @@ def _proof_bytes(awb, kind):
         if len(encoded) > (MAX_IMAGE * 4 // 3 + 128):
             raise ValueError()
         data = base64.b64decode(encoded, validate=True)
-    except (ValueError, binascii.Error, Exception):
+    except Exception:
         raise ProviderError("INVALID_PROOF_RESPONSE") from None
     if not data.startswith(b"\xff\xd8\xff") or len(data) > MAX_IMAGE:
         raise ProviderError("INVALID_PROOF_RESPONSE")
