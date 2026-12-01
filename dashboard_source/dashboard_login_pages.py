@@ -33,9 +33,11 @@ def install_login_pages(app):
 
     @app.get("/login.js")
     def dil_login_js():
-        return send_from_directory(
+        response = send_from_directory(
             str(ROOT), "login.js", mimetype="application/javascript"
         )
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
 
     @app.get("/auth/config")
     def dil_login_config():
