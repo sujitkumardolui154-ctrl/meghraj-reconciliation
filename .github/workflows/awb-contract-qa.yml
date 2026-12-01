@@ -7,6 +7,12 @@ on:
     paths:
       - "qa/awb/**"
       - ".github/workflows/awb-contract-qa.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "qa/awb/**"
+      - ".github/workflows/awb-contract-qa.yml"
   workflow_dispatch:
 
 permissions:
