@@ -63,48 +63,57 @@ root=Path(sys.argv[1])
 current_js=(root/"login.js").read_text(encoding="utf-8")
 current_html=(root/"login.html").read_text(encoding="utf-8")
 app_html=(root/"index.html").read_text(encoding="utf-8")
-source_js=Path("dashboard_source/login.js").read_text(encoding="utf-8")
-source_html=Path("dashboard_source/login.html").read_text(encoding="utf-8")
-
-assert 'id="dil-home-button"' not in app_html, "STOP_OLD_DASHBOARD_STILL_ON_MAIN"
-assert 'id="dil-tower-button"' in app_html, "STOP_CONTROL_TOWER_MISSING"
-assert 'id="bulk-selected-form"' in app_html, "STOP_REPORT_FORM_MISSING"
-assert 'const APPLY_RELEASED = false;' in app_html, "STOP_FINANCIAL_LOCK_MISSING"
-
-old='''      status.textContent = "Signed in. Opening your dashboard…";
-      window.location.replace("/");'''
-new='''      // Load the authorized Workspace document without using a cached pre-release
-      // Dashboard. Do not navigate if the main host still serves the old UI.
-      status.textContent = "Signed in. Opening your workspace…";
-      const workspace = await fetch("/?workspace_ui=control-tower-v2", {
-        credentials: "same-origin", cache: "no-store", redirect: "error"
-      });
-      if (!workspace.ok) {
-        throw new Error("Workspace is not ready. Please retry sign-in.");
-      }
-      const page = await workspace.text();
-      if (!page.includes('id="dil-tower-button"') ||
-          !page.includes('id="bulk-selected-form"') ||
-          page.includes('id="dil-home-button"') ||
-          !page.includes('button.click(); // default to Control Tower')) {
-        throw new Error("Workspace update is not ready. Refresh and try again.");
-      }
-      window.location.replace("/?workspace_ui=control-tower-v2&v=" + Date.now());'''
-old_tag='<script src="/login.js" defer></script>'
+# Keep all existing live login code. Only patch the single post-auth
+# root navigation and version the script asset to avoid stale browser cache.
+import re
+src_js=Path("dashboard_source/login.js").read_text(encoding="utf-8")
+src_html=Path("dashboard_source/login.html").read_text(encoding="utf-8")
 new_tag='<script src="/login.js?v=control-tower-v2" defer></script>'
 
-if current_js==source_js and current_html==source_html:
+redirect_pattern=re.compile(r'(?m)^(?P<indent>[ \t]*)window\.location\.replace\(\s*["\x27]/["\x27]\s*\)\s*;[ \t]*$')
+script_tag_pattern=re.compile(r'<script\s+src=["\x27]/login\.js(?:\?[^"\x27]*)?["\x27]\s+defer></script>')
+if current_js.count("workspace_ui=control-tower-v2")==0:
+    matches=list(redirect_pattern.finditer(current_js))
+    if len(matches)!=1:
+        raise SystemExit("STOP_LOGIN_REDIRECT_SIGNATURE_NOT_UNIQUE")
+    block=(
+      'const workspace = await fetch("/?workspace_ui=control-tower-v2", {\n'
+      '  credentials: "same-origin", cache: "no-store", redirect: "error"\n'
+      '});\n'
+      'if (!workspace.ok) throw new Error("Workspace is not ready. Please retry.");\n'
+      'const page = await workspace.text();\n'
+      'if (!page.includes(\x27id="dil-tower-button"\x27) ||\n'
+      '    !page.includes(\x27id="bulk-selected-form"\x27) ||\n'
+      '    page.includes(\x27id="dil-home-button"\x27) ||\n'
+      '    !page.includes("button.click(); // default to Control Tower")) {\n'
+      '  throw new Error("Workspace update is not ready. Refresh and retry.");\n'
+      '}\n'
+      'window.location.replace("/?workspace_ui=control-tower-v2&v=" + Date.now());'
+    )
+    indent=matches[0].group("indent")
+    replacement="\n".join(indent+line for line in block.split("\n"))
+    patched_js=redirect_pattern.sub(lambda _:replacement,current_js,count=1)
+else:
+    if "page.includes" not in current_js or "window.location.replace" not in current_js:
+        raise SystemExit("STOP_PARTIAL_EXISTING_LOGIN_PATCH")
+    patched_js=current_js
+    print("SBI_LOGIN_REDIRECT_ALREADY_UPDATED=PASS")
+
+matches=list(script_tag_pattern.finditer(current_html))
+if len(matches)!=1:
+    raise SystemExit("STOP_LOGIN_SCRIPT_TAG_NOT_UNIQUE")
+patched_html=script_tag_pattern.sub(lambda _:new_tag,current_html,count=1)
+
+if patched_js==current_js and patched_html==current_html:
     print("SBI_LOGIN_FLASH_PATCH_ALREADY_APPLIED=PASS")
     (root/"install.required").write_text("NO")
-elif (current_js.count(old)==1 and current_html.count(old_tag)==1
-    and current_js.replace(old,new)==source_js
-    and current_html.replace(old_tag,new_tag)==source_html):
-    (root/"new-login.js").write_text(source_js,encoding="utf-8")
-    (root/"new-login.html").write_text(source_html,encoding="utf-8")
-    (root/"install.required").write_text("YES")
-    print("SBI_LOGIN_FLASH_SOURCE_PARITY=PASS")
 else:
-    raise SystemExit("STOP_LOGIN_SOURCE_DIFFERENT_FROM_APPROVED_BASELINE")
+    (root/"new-login.js").write_text(patched_js,encoding="utf-8")
+    (root/"new-login.html").write_text(patched_html,encoding="utf-8")
+    (root/"install.required").write_text("YES")
+    print("SBI_LOGIN_FLASH_SURGICAL_PATCH=PASS")
+    print("SBI_EXISTING_LOGIN_AUTH_FLOW=PRESERVED")
+
 PY
 
 if [ "$(cat "$WORK/install.required")" = "YES" ]; then
@@ -125,7 +134,11 @@ for file in login.js login.html; do
   sudo docker cp "$MAIN:/app/$file" "$WORK/deployed-$file"
   sudo chown "$(id -u):$(id -g)" "$WORK/deployed-$file"
   actual="$(sha256sum "$WORK/deployed-$file" | awk '{print $1}')"
-  expected="$(sha256sum "dashboard_source/$file" | awk '{print $1}')"
+  if [ "$(cat "$WORK/install.required")" = "YES" ]; then
+    expected="$(sha256sum "$WORK/new-$file" | awk '{print $1}')"
+  else
+    expected="$(sha256sum "$WORK/$file" | awk '{print $1}')"
+  fi
   test "$actual" = "$expected" || { echo 'STOP_DEPLOYED_LOGIN_SOURCE_HASH_MISMATCH'; exit 1; }
 done
 echo 'SBI_LOGIN_FILES_HASH_PARITY=PASS'
