@@ -790,6 +790,11 @@ Open Reports to check availability.</p>
   ];
   if (notices.some(el => !el)) return;
   if (keys.some(k => !sources[k] || !byId("sbi-report-tab-"+k))) return;
+  function setVisible(el, visible) {
+    el.hidden = !visible;
+    if (visible) el.style.removeProperty("display");
+    else el.style.setProperty("display","none","important");
+  }
   function activate(key, moveFocus = false) {
     if (!sources[key]) return;
     keys.forEach(k => {
@@ -797,13 +802,13 @@ Open Reports to check availability.</p>
       const tab = byId("sbi-report-tab-"+k);
       tab.setAttribute("aria-selected", String(active));
       tab.tabIndex = active ? 0 : -1;
-      sources[k].hidden = !active;
+      setVisible(sources[k], active);
     });
     // All six original reports remain together under Single Report.
     const grouped = key === "single";
-    cards.forEach(card => { card.hidden = false; });
-    notices.forEach(el => { el.hidden = !grouped; });
-    gstNote.hidden = key !== "gst";
+    cards.forEach(card => { setVisible(card,true); });
+    notices.forEach(el => { setVisible(el,grouped); });
+    setVisible(gstNote,key==="gst");
     if (moveFocus) byId("sbi-report-tab-"+key).focus();
   }
   keys.forEach((k,i) => {
