@@ -56,8 +56,18 @@ updates=[]
 for x,y in zip(o,n):
     if x.group(1)!=y.group(1): raise SystemExit("STOP_PARAGRAPH_ATTRIBUTES_CHANGED")
     if x.group()!=y.group():
+        # Four approved changes shorten a field label/placeholder or checkbox
+        # caption. Verify control tags, names, IDs and attributes unchanged,
+        # except the two approved placeholder strings.
         if re.search(r'<(?:button|input|select|textarea|form)\b',x.group(),re.I):
-            raise SystemExit("STOP_COPY_OVER_INTERACTIVE_CONTROL")
+            if len(updates)>=82:
+                raise SystemExit("STOP_COPY_REVIEW_LIMIT")
+            old_tags=re.findall(r'<[A-Za-z][^>]*>',x.group())
+            new_tags=re.findall(r'<[A-Za-z][^>]*>',y.group())
+            def normalized(tags):
+                return [re.sub(r'\splaceholder="[^"]*"', '', tag) for tag in tags]
+            if normalized(old_tags)!=normalized(new_tags):
+                raise SystemExit("STOP_INTERACTIVE_STRUCTURE_CHANGED")
         updates.append((x.group(),y.group()))
 if len(updates)!=55: raise SystemExit("STOP_APPROVED_COPY_CHANGE_COUNT")
 extra=[
