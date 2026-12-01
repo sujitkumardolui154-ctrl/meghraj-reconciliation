@@ -102,8 +102,23 @@
         );
       }
 
-      status.textContent = "Signed in. Opening your dashboard…";
-      window.location.replace("/");
+      // Load the authorized Workspace document without using a cached pre-release
+      // Dashboard. Do not navigate if the main host still serves the old UI.
+      status.textContent = "Signed in. Opening your workspace…";
+      const workspace = await fetch("/?workspace_ui=control-tower-v2", {
+        credentials: "same-origin", cache: "no-store", redirect: "error"
+      });
+      if (!workspace.ok) {
+        throw new Error("Workspace is not ready. Please retry sign-in.");
+      }
+      const page = await workspace.text();
+      if (!page.includes('id="dil-tower-button"') ||
+          !page.includes('id="bulk-selected-form"') ||
+          page.includes('id="dil-home-button"') ||
+          !page.includes('button.click(); // default to Control Tower')) {
+        throw new Error("Workspace update is not ready. Refresh and try again.");
+      }
+      window.location.replace("/?workspace_ui=control-tower-v2&v=" + Date.now());
     } catch (error) {
       status.dataset.error = "true";
       status.textContent = error.name === "AbortError"
