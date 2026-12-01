@@ -571,7 +571,7 @@ small{color:#9fb1cc}
       const response=await fetch("/api/awb/status",{credentials:"same-origin",cache:"no-store",redirect:"error"});
       const data=await response.json();
       if(!response.ok||data.ready!==true)throw new Error("API not connected or awaiting approval.");
-      connected=true;setStatus("API ready. Enter an AWB number.");
+      connected=true;setStatus("API configured. Enter an AWB to check live tracking.");
     } catch{setStatus("API not connected. Server verification required.");}
     finally{check.disabled=false;track.disabled=!connected;}
   }
