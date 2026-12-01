@@ -121,6 +121,15 @@ def build_invoice(source, branch):
     if not isinstance(source, dict):
         raise InvoiceError("INVALID_REQUEST")
     snapshot = verified_snapshot(branch)
+    # Transaction source's location can be compared, never used as override.
+    # If unproven/conflicting, stop before any invoice finalization.
+    observed_location = source.get("invoice_generate_location")
+    if observed_location is not None:
+        if not isinstance(observed_location, str) or not observed_location.strip():
+            raise InvoiceError("INVALID_ERROR_INVOICE_GENERATION_LOCATION_UNMAPPED")
+        normalize = lambda value: re.sub(r"\s+", " ", value).strip().casefold()
+        if normalize(observed_location) != normalize(snapshot["invoice_generate_location"]):
+            raise InvoiceError("INVALID_ERROR_INVOICE_GENERATION_LOCATION_CONFLICT")
     invoice_no = value_text(source.get("invoice_no"), "invoice_no", 20)
     if not INVOICE_PATTERN.fullmatch(invoice_no):
         raise InvoiceError("INVALID_INVOICE_NUMBER")
@@ -200,18 +209,27 @@ def build_invoice(source, branch):
 
 
 def gst_row(record):
-    """Exact 16-column approved Workstream D v2.7 export order."""
+    """Exact 16-column GST export; Month/FY follow Invoice Date only."""
     if record.get("status") != "FINALIZED":
         raise InvoiceError("DRAFT_NOT_EXPORTABLE")
-    if record.get("verification_flags"):
-        raise InvoiceError("UNVERIFIED_INVOICE_NOT_EXPORTABLE")
+    # An already issued invoice with a mapping exception stays visible
+    # in its issue-month GST review report as "Invalid Error". A new
+    # unverified invoice still cannot be finalized.
+    location = record.get("invoice_generate_location")
+    location = location if isinstance(location, str) else ""
+    invalid_error = bool(str(record.get("verification_flags") or "").strip()) or not location.strip()
+    # GST reporting follows the invoice ISSUE date, not the service period.
+    # Preserve service_month/fy in the immutable source registry for other
+    # workflows; this 16-column GST projection computes its own period.
+    issued = date_value(record.get("invoice_date"), "invoice_date")
     values = (
-        record["fy"], record["invoice_branch"],
-        record["invoice_generate_location"], record["service_month"],
-        record["invoice_date"], record["sol_id"], record["client_name"],
+        financial_year(issued), record["invoice_branch"],
+        location, issued.strftime("%B %Y"),
+        issued.isoformat(), record["sol_id"], record["client_name"],
         record["sol_id"], record["gstin"], record["invoice_no"],
         record["taxable"], record["cgst"], record["sgst"],
-        record["total"], "", record["original_branch_name"],
+        record["total"], "Invalid Error" if invalid_error else "",
+        record["original_branch_name"],
     )
     if len(values) != 16:
         raise InvoiceError("GST_CONTRACT_LENGTH_MISMATCH")

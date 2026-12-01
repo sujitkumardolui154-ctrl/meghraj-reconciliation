@@ -123,7 +123,7 @@
       "Invalid period or cross-financial-year billing. Review before invoicing.";
     else status.textContent="Service Period: "+serviceLabel(a,b)+
       (a.slice(0,7)!==b.slice(0,7)
-        ? " · Cross-month GST filing allocation requires separate release approval."
+        ? " · GST reporting follows invoice issue date, regardless of service period."
         : " · Single-month period.");
     updateTotals();
   }
@@ -314,6 +314,34 @@
     whenBusy(busy);
     paintRows();
   }
+  // Fallback is SOURCE-only. An unverified reference is never inserted
+  // into ig-branch select or sent as a branch_key for invoice finalization.
+  async function showSourceCandidate(query, serial, priorNotice="") {
+    if(!/^\d{5}$/.test(query)) {
+      if(serial===lookupSequence && priorNotice)
+        $("ig-branch-status").textContent=priorNotice;
+      return;
+    }
+    try {
+      const candidate=await api("source-branch?sol="+encodeURIComponent(query));
+      if(serial!==lookupSequence)return;
+      if(candidate.verified!==false || candidate.selectable_for_invoice!==false)
+        throw new Error("SBI source lookup requires independent verification.");
+      const status=candidate.status||"SOURCE_REVIEW_REQUIRED";
+      const name=candidate.official_name_candidate||"not listed";
+      const loc=candidate.billing_location_candidate||"not mapped";
+      $("ig-branch-status").textContent=
+        "SBI master reference — SOL "+query+" · "+name+
+        " · Existing billing-location candidate: "+loc+
+        " · "+status+
+        ". Not invoice-verified; additional evidence required before selection.";
+    } catch(e) {
+      if(serial===lookupSequence)
+        $("ig-branch-status").textContent=
+          (priorNotice?priorNotice+" · ":"")+
+          "SBI source mapping not connected or requires review: "+e.message;
+    }
+  }
   async function loadBranches(query="", preferred="") {
     const serial=++lookupSequence;
     try {
@@ -332,9 +360,15 @@
       $("ig-branch-status").textContent=String(data.count)+" verified branch matches"+
         (preferred&&!found?" · Original branch is not available in verified master.":"")+
         ". Select one option; typing alone does not verify a branch.";
+      if(!data.count && query && !preferred)
+        await showSourceCandidate(query,serial);
       return found;
     } catch(e) {
-      if(serial===lookupSequence)$("ig-branch-status").textContent=e.message;
+      if(serial!==lookupSequence)return false;
+      branch.replaceChildren(new Option("Select verified SBI branch",""));
+      $("ig-branch-status").textContent=e.message;
+      if(query && !preferred)
+        await showSourceCandidate(query,serial,e.message);
       return false;
     }
   }
@@ -556,7 +590,7 @@
     if (busy) return;
     const month = $("ig-gst-month").value;
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
-      gstNotice.textContent = "Select a valid service month.";
+      gstNotice.textContent = "Select a valid invoice issue month.";
       return;
     }
     whenBusy(true);
@@ -587,9 +621,14 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const invalidRows = Number(response.headers.get("X-GST-Invalid-Error-Rows") || "0");
       gstNotice.textContent = "GST report downloaded. Rows: " +
         (response.headers.get("X-Report-Rows") || "unknown") +
-        ". Approved 16-column header; no reconciliation writes.";
+        ". Approved 16-column header; no reconciliation writes." +
+        (invalidRows > 0
+          ? " WARNING: " + invalidRows +
+            " Invalid Error row(s). Correct and verify before GST filing."
+          : "");
     } catch (error) {
       gstNotice.textContent = error.message;
     } finally {

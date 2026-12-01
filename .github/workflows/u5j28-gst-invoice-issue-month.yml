@@ -1,0 +1,21 @@
+name: U5J.28 GST invoice issue month contract
+on:
+  pull_request:
+    paths:
+      - "dashboard_source/invoice_gst_core.py"
+      - "dashboard_source/invoice_gst_feature.py"
+      - "dashboard_source/invoice_gst_ui.js"
+      - "dashboard_source/index.html"
+      - "tests/test_sbi_gst_issue_month_policy.py"
+      - ".github/workflows/u5j28-gst-invoice-issue-month.yml"
+permissions:
+  contents: read
+jobs:
+  invoice-month-offline-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: GST issue-month 16-column source-only regression
+        run: python3 -m unittest discover -s tests -p 'test_sbi_gst_issue_month_policy.py' -v
+      - name: GST UI JavaScript syntax
+        run: node --check dashboard_source/invoice_gst_ui.js

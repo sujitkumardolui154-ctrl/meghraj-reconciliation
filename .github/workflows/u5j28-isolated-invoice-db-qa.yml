@@ -1,0 +1,18 @@
+name: U5J.28 isolated invoice DB source checks
+on:
+  pull_request:
+    paths:
+      - "staging/invoice-gst/**"
+      - "tests/test_invoice_qa_db_initialization_contract.py"
+      - ".github/workflows/u5j28-isolated-invoice-db-qa.yml"
+permissions:
+  contents: read
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell script syntax
+        run: bash -n staging/invoice-gst/u5j28_initialize_invoice_qa.sh
+      - name: Migration and no-write-default checks
+        run: python3 -m unittest discover -s tests -p 'test_invoice_qa_db_initialization_contract.py' -v
