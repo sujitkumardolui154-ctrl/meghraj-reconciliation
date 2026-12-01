@@ -10,7 +10,7 @@ if [ "$#" -ne 1 ]; then
 fi
 STAGE="$1"
 case "$STAGE" in
-  dashboard-remove|dashboard-image-build|dashboard-image-activate|dashboard-inspect|main-http500-recover|login-flash-fix|login-flash-diagnose|startup-flash-fix|b125-readonly-preview|b125-subtabs|b125-subtabs|b125-bulk-export-preview|ui-copy-compact) ;;
+  dashboard-remove|dashboard-image-build|dashboard-image-activate|dashboard-inspect|main-http500-recover|login-flash-fix|login-flash-diagnose|startup-flash-fix|b125-readonly-preview|b125-subtabs|b125-subtabs|b125-bulk-export-preview|ui-copy-compact|tower-copy-inventory) ;;
   *) echo 'STOP_UNAPPROVED_STAGE'; echo 'USAGE: bash scripts/sbi_private_terminal_runner.sh dashboard-remove'; exit 2 ;;
 esac
 
@@ -111,6 +111,16 @@ elif [ "$STAGE" = login-flash-diagnose ]; then
     set -e
     bash -n scripts/sbi_diagnose_login_flash_failure.sh
     bash scripts/sbi_diagnose_login_flash_failure.sh "$WORK/private/$PRIVATE_PREFIX/latest.json"
+  ) > "$RAW" 2>&1; then
+    RC=0
+  else
+    RC=$?
+  fi
+elif [ "$STAGE" = tower-copy-inventory ]; then
+  if (
+    set -e
+    bash -n scripts/sbi_control_tower_copy_inventory.sh
+    bash scripts/sbi_control_tower_copy_inventory.sh
   ) > "$RAW" 2>&1; then
     RC=0
   else
