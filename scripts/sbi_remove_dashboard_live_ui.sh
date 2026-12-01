@@ -89,8 +89,9 @@ for panel,label in (("dil-reports","REPORTS"),
     print(label+"_CONTENT_UNCHANGED=PASS")
 PY
 
-owner="$(sudo docker exec "$MAIN" stat -c '%u:%g' /app/index.html)"
-mode="$(sudo docker exec "$MAIN" stat -c '%a' /app/index.html)"
+owner="$(sudo docker exec -u 0 "$MAIN" stat -c '%u:%g' /app/index.html)"
+mode="$(sudo docker exec -u 0 "$MAIN" stat -c '%a' /app/index.html)"
+echo 'LIVE_FILE_METADATA_READ=PASS'
 changed=0
 rollback() {
   rc=$?
@@ -109,7 +110,7 @@ changed=1
 sudo docker cp "$WORK/patched.html" "$MAIN:/app/index.html"
 sudo docker exec -u 0 "$MAIN" chown "$owner" /app/index.html
 sudo docker exec -u 0 "$MAIN" chmod "$mode" /app/index.html
-live_sha="$(sudo docker exec "$MAIN" sha256sum /app/index.html | awk '{print $1}')"
+live_sha="$(sudo docker exec -u 0 "$MAIN" sha256sum /app/index.html | awk '{print $1}')"
 expected_sha="$(sha256sum "$WORK/patched.html" | awk '{print $1}')"
 test "$live_sha" = "$expected_sha" || {
   echo 'STOP_INSTALLED_UI_BYTES_MISMATCH'; false;
