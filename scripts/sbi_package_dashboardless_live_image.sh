@@ -58,6 +58,11 @@ fi
 echo 'OTHER_LIVE_APP_CODE_DRIFT=NONE'
 
 base_image="$(sudo docker inspect "$MAIN" --format '{{.Image}}')"
+base_image_ref="$(sudo docker inspect "$MAIN" --format '{{.Config.Image}}')"
+# The tag/reference must still identify the exact image currently running.
+test "$(sudo docker image inspect "$base_image_ref" --format '{{.Id}}')" = "$base_image" || {
+  echo 'STOP_BASE_IMAGE_REFERENCE_DRIFT'; exit 1;
+}
 runtime_user="$(sudo docker inspect "$MAIN" --format '{{.Config.User}}')"
 if [ -z "$runtime_user" ]; then runtime_user=root; fi
 file_owner="$(sudo docker exec "$MAIN" stat -c '%u' /app/index.html)"
@@ -83,7 +88,7 @@ LABEL io.sbi.release.change="remove-dashboard-only"
 DOCKER
 
 sudo docker build --pull=false \
-  --build-arg "BASE_IMAGE=$base_image" \
+  --build-arg "BASE_IMAGE=$base_image_ref" \
   --build-arg "OWNER_UID=$file_owner" \
   --build-arg "OWNER_GID=$file_group" \
   --build-arg "OWNER_MODE=$file_mode" \
