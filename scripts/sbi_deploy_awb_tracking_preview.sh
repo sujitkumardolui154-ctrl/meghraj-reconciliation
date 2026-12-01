@@ -125,11 +125,12 @@ sudo docker exec "$MAIN" sh -c 'test -r /app/index.html' || {
 echo 'SBI_AWB_RUNTIME_HTML_READ=PASS'
 login="$(curl --noproxy '*' --resolve "$HOST:443:127.0.0.1" \
  -sS --max-time 12 -o /dev/null -w '%{http_code}' "https://$HOST/login" 2>/dev/null || true)"
-test "$login" = 200 || {echo 'STOP_LOGIN_HTTP=BLOCKED';exit 1;}
+test "$login" = 200 || { echo 'STOP_LOGIN_HTTP=BLOCKED'; exit 1; }
 anon="$(curl --noproxy '*' --resolve "$HOST:443:127.0.0.1" \
  -sS --max-time 12 -o /dev/null -w '%{http_code}' "https://$HOST/api/bulk-report/status" 2>/dev/null || true)"
-case "$anon" in 401|403) echo 'SBI_AWB_EXISTING_AUTH_GUARD=PASS';; *)
- echo 'STOP_REPORT_AUTH_GUARD=BLOCKED';exit 1;;
+case "$anon" in
+  401|403) echo 'SBI_AWB_EXISTING_AUTH_GUARD=PASS' ;;
+  *) echo 'STOP_REPORT_AUTH_GUARD=BLOCKED'; exit 1 ;;
 esac
 SUCCESS=1
 echo 'SBI_AWB_TRACKING_TAB=DEPLOYED'
