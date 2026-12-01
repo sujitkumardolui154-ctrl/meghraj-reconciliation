@@ -102,14 +102,28 @@ small{color:#9fb1cc}
   .b12-subtabs button{background:#1c3557;border:1px solid #4c6f9a;color:#edf4ff}
   .b12-subtabs button[aria-selected="true"]{background:#2879d5;outline:2px solid #a9d5ff}
   .b12-subpanel[hidden]{display:none!important}
+  .b12-export-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px;margin:16px 0}
+  .b12-export-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .b12-export-full{grid-column:1/-1}
+  .b12-export-field label{font-weight:600;color:#eaf1ff}
+  .b12-export-field :is(input,select,textarea){width:100%;padding:10px;border-radius:7px;border:1px solid #5e7897;color:#10233d;background:#f5f9ff}
+  .b12-export-field small{font-size:12px;color:#b6cce7}
+  .b12-export-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+  .b12-export-actions button:disabled,.b12-preview-fields button:disabled{opacity:.48;cursor:not-allowed}
+  .b12-export-table{width:100%;border-collapse:collapse;font-size:13px;min-width:650px}
+  .b12-export-table :is(th,td){text-align:left;padding:10px;border-bottom:1px solid #40536c}
+  .b12-export-contract{padding:14px;border-left:3px solid #7e9fc5;background:#182b43;color:#e0eafa}
+  .b12-preview-fields{border:0;padding:0;margin:0;min-width:0}
+
   </style>
   <nav class="b12-subtabs" role="tablist" aria-label="Invoice and Credit Note modules">
     <button id="b12-invoice-tab" type="button" role="tab" aria-controls="b12-invoice-panel" aria-selected="true">Invoice</button>
     <button id="b12-credit-tab" type="button" role="tab" aria-controls="b12-credit-panel" aria-selected="false">Credit Note</button>
+    <button id="b12-export-tab" type="button" role="tab" aria-controls="b12-export-panel" aria-selected="false">Bulk Invoice Export</button>
     <button id="b12-other-tab" type="button" role="tab" aria-controls="b12-other-panel" aria-selected="false">Other Previews</button>
   </nav>
   <div class="b12-subpanel" id="b12-invoice-panel" role="tabpanel" aria-labelledby="b12-invoice-tab">
-  <section class="card" id="ig-invoice-generator" aria-labelledby="ig-invoice-title"><fieldset disabled class="b12-locked-fields">
+  <section class="card" id="ig-invoice-generator" aria-labelledby="ig-invoice-title"><fieldset class="b12-preview-fields">
   <style>
     #ig-invoice-generator .ig-v2-panel {border:1px solid #dce5f0;border-radius:10px;margin:13px 0;padding:15px;background:#fff}
     #ig-invoice-generator .ig-v2-panel h3 {margin:0 0 10px;font-size:16px;color:#183a62}
@@ -141,9 +155,9 @@ small{color:#9fb1cc}
         <label for="ig-search-number">Existing Invoice Number</label>
         <input type="search" id="ig-search-number" placeholder="MXP18430" pattern="MXP[0-9]{4,10}" maxlength="13">
       </div>
-      <button type="button" id="ig-find">Find &amp; Load Full Invoice</button>
-      <button type="button" id="ig-new">New Invoice</button>
-      <button type="button" id="ig-correction" hidden>Prepare Correction Draft (Review Only)</button>
+      <button disabled title="Requires separate final QA approval" type="button" id="ig-find">Find &amp; Load Full Invoice</button>
+      <button disabled title="Requires separate final QA approval" type="button" id="ig-new">New Invoice</button>
+      <button disabled title="Requires separate final QA approval" type="button" id="ig-correction" hidden>Prepare Correction Draft (Review Only)</button>
     </div>
     <div id="ig-loaded-banner" role="status">New working invoice · No database changes</div>
     <p class="ig-v2-hint">A finalized invoice loads its original AWB annexure read-only.
@@ -209,8 +223,8 @@ small{color:#9fb1cc}
           <label for="ig-annexure-file">AWB Excel File (.xlsx)</label>
           <input type="file" id="ig-annexure-file" accept=".xlsx">
         </div>
-        <button type="button" id="ig-merge-excel">Upload &amp; Merge AWBs</button>
-        <button type="button" id="ig-merge-paste">Merge Pasted Excel Rows</button>
+        <button disabled title="Requires separate final QA approval" type="button" id="ig-merge-excel">Upload &amp; Merge AWBs</button>
+        <button disabled title="Requires separate final QA approval" type="button" id="ig-merge-paste">Merge Pasted Excel Rows</button>
       </div>
       <details>
         <summary>Paste six tab-separated Excel columns instead</summary>
@@ -221,9 +235,9 @@ small{color:#9fb1cc}
         No annexure loaded. All imported rows are selected by default if within the Bill Period.
       </p>
       <div class="ig-v2-row">
-        <button type="button" id="ig-select-all">Select All Eligible AWBs</button>
-        <button type="button" id="ig-deselect-all">Deselect All AWBs</button>
-        <button type="button" id="ig-remove-excluded">Remove Unselected from Working Draft</button>
+        <button disabled title="Requires separate final QA approval" type="button" id="ig-select-all">Select All Eligible AWBs</button>
+        <button disabled title="Requires separate final QA approval" type="button" id="ig-deselect-all">Deselect All AWBs</button>
+        <button disabled title="Requires separate final QA approval" type="button" id="ig-remove-excluded">Remove Unselected from Working Draft</button>
       </div>
       <div class="ig-v2-scroll">
         <table class="ig-v2-grid" aria-label="Selectable and editable AWB annexure">
@@ -239,9 +253,9 @@ small{color:#9fb1cc}
         </table>
       </div>
       <div class="ig-v2-row">
-        <button type="button" id="ig-awb-prev">Previous 100</button>
+        <button disabled title="Requires separate final QA approval" type="button" id="ig-awb-prev">Previous 100</button>
         <span id="ig-awb-page" role="status">Page 0 of 0</span>
-        <button type="button" id="ig-awb-next">Next 100</button>
+        <button disabled title="Requires separate final QA approval" type="button" id="ig-awb-next">Next 100</button>
       </div>
       <div class="ig-v2-counts" id="ig-awb-count" role="status">Imported: 0 | Selected: 0 | Excluded: 0</div>
       <div class="ig-v2-counts" id="ig-awb-summary" role="status">Taxable ₹0.00 | CGST ₹0.00 | SGST ₹0.00 | Invoice total ₹0.00</div>
@@ -252,7 +266,7 @@ small{color:#9fb1cc}
         Packet Ref, Consignee, Weight or Amount invalidates previous preview.
         Finalized-source correction copies remain review-only.</p>
       <div class="ig-v2-row">
-        <button type="button" id="ig-preview">Preview Selected AWBs &amp; GST</button>
+        <button disabled title="Requires separate final QA approval" type="button" id="ig-preview">Preview Selected AWBs &amp; GST</button>
         <button type="button" id="ig-finalize" disabled>Finalize &amp; Record in Database</button>
         <button type="button" id="ig-pdf" disabled>Download Finalized Invoice PDF</button>
       </div>
@@ -263,7 +277,7 @@ small{color:#9fb1cc}
 </fieldset></section>
   </div>
   <div class="b12-subpanel" id="b12-credit-panel" role="tabpanel" aria-labelledby="b12-credit-tab" hidden>
-  <section class="card" id="ig-credit-notes" aria-labelledby="ig-cn-title"><fieldset disabled class="b12-locked-fields">
+  <section class="card" id="ig-credit-notes" aria-labelledby="ig-cn-title"><fieldset class="b12-preview-fields">
   <h2 id="ig-cn-title">Generate Credit Note — Meghraj Express</h2>
   <p>Enter the credit note number and date manually. The SBI original invoice
      number, invoice date, service month, SOL, GSTIN and original taxable amount
@@ -295,8 +309,8 @@ small{color:#9fb1cc}
     <textarea id="ig-cn-entries" rows="7" required
       placeholder="MXP18430&#9;100.00"
       style="width:100%;padding:10px;border-radius:8px;resize:vertical"></textarea>
-    <p><button type="button" id="ig-cn-lookup">Fetch Original Invoice Details</button>
-       <button type="button" id="ig-cn-preview">Preview Credit Note &amp; GST</button>
+    <p><button disabled title="Requires separate final QA approval" type="button" id="ig-cn-lookup">Fetch Original Invoice Details</button>
+       <button disabled title="Requires separate final QA approval" type="button" id="ig-cn-preview">Preview Credit Note &amp; GST</button>
        <button type="button" id="ig-cn-finalize" disabled>
          Finalize Credit Note &amp; Save to Database (QA only)</button>
        <button type="button" id="ig-cn-download" disabled>
@@ -307,6 +321,68 @@ small{color:#9fb1cc}
   <div id="ig-cn-found" role="region" aria-label="Verified source invoice lookup"
        style="overflow-x:auto"></div>
 </fieldset></section>
+  </div>
+
+  <div class="b12-subpanel" id="b12-export-panel" role="tabpanel" aria-labelledby="b12-export-tab" hidden>
+    <section class="card" id="b12-bulk-invoice-export" aria-labelledby="b12-export-heading">
+      <h2 id="b12-export-heading">Bulk Invoice Export — PDF &amp; Excel</h2>
+      <p><strong>UI READY · EXPORT LOCKED PENDING FINAL VERIFICATION</strong></p>
+      <p>Browse planned filters and worksheet allocation. Only individually verified, finalized invoices will be eligible once the separate release gates pass. No live invoice records are queried in this preview.</p>
+      <form id="b12-export-form" autocomplete="off">
+        <div class="b12-export-grid">
+          <div class="b12-export-field b12-export-full">
+            <label for="b12-export-numbers">Invoice numbers (one per line, comma or space)</label>
+            <textarea id="b12-export-numbers" rows="4" spellcheck="false" placeholder="MXP21801, MXP21802, MXP21803"></textarea>
+            <small>Exact invoice-number selection. The preview below shows sheet allocation only, not database matches.</small>
+          </div>
+          <div class="b12-export-field">
+            <label for="b12-export-from">Invoice generated date — From</label>
+            <input id="b12-export-from" type="date">
+          </div>
+          <div class="b12-export-field">
+            <label for="b12-export-to">Invoice generated date — To</label>
+            <input id="b12-export-to" type="date">
+          </div>
+          <div class="b12-export-field">
+            <label for="b12-export-month-basis">Month-wise selection</label>
+            <select id="b12-export-month-basis">
+              <option value="issue">Invoice generated month</option>
+              <option value="service">Billing service month</option>
+            </select>
+          </div>
+          <div class="b12-export-field">
+            <label for="b12-export-month">Month</label>
+            <input id="b12-export-month" type="month">
+          </div>
+          <div class="b12-export-field">
+            <label for="b12-export-pdf-mode">PDF output</label>
+            <select id="b12-export-pdf-mode">
+              <option value="combined">One combined PDF (invoice and annexure per invoice)</option>
+              <option value="zip">Separate invoice PDFs in one ZIP</option>
+            </select>
+          </div>
+          <div class="b12-export-field">
+            <label for="b12-export-excel-mode">Excel output</label>
+            <input type="text" id="b12-export-excel-mode" readonly value="Single workbook · one worksheet per invoice">
+          </div>
+        </div>
+        <div class="b12-export-actions">
+          <button id="b12-export-pdf" type="button" disabled>Export Selected Invoices · PDF</button>
+          <button id="b12-export-xlsx" type="button" disabled>Export Selected Invoices · Excel</button>
+          <button id="b12-export-both" type="button" disabled>Export PDF + Excel</button>
+        </div>
+      </form>
+      <h3>Excel Sheet Allocation Preview</h3>
+      <p id="b12-export-summary" role="status" aria-live="polite">Enter invoice numbers to see the worksheet numbering. No records have been fetched.</p>
+      <div style="overflow:auto">
+        <table class="b12-export-table">
+          <thead><tr><th>Worksheet position</th><th>Worksheet tab name</th><th>Content after verification</th><th>Source status</th></tr></thead>
+          <tbody id="b12-export-sheet-rows"><tr><td colspan="4">No invoices selected.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="b12-export-contract"><strong>Locked output format:</strong> Each Excel sheet must be named by its invoice number and contain the approved Meghraj Express tax-invoice layout, identical billing fields, tax and total calculations, full AWB/consignment annexure and original invoice identity. PDF export must preserve the same approved invoice format and annexure. Exact template parity, database evidence, permission checks, and PDF/XLSX tests are release gates handled separately.</p>
+      <p><strong>FINALIZATION, DOWNLOAD, DATABASE WRITES AND FINANCIAL APPLY: LOCKED.</strong></p>
+    </section>
   </div>
   <div class="b12-subpanel" id="b12-other-panel" role="tabpanel" aria-labelledby="b12-other-tab" hidden>
   <section class="card" id="ig-cancellation" aria-labelledby="ig-cancellation-title"><fieldset disabled class="b12-locked-fields">
@@ -355,7 +431,7 @@ small{color:#9fb1cc}
   <script id="b12-subtab-script">
   (() => {
     "use strict";
-    const names = ["invoice","credit","other"];
+    const names = ["invoice","credit","export","other"];
     const activate = selected => {
       names.forEach(name => {
         document.getElementById("b12-"+name+"-panel").hidden = name !== selected;
@@ -367,6 +443,45 @@ small{color:#9fb1cc}
       document.getElementById("b12-"+name+"-tab")
         .addEventListener("click", () => activate(name));
     });
+
+    // Visual-only input drafts; never submit to any endpoint.
+    const root = document.getElementById("dil-module-preview");
+    root.querySelectorAll("form").forEach(form => form.addEventListener("submit", e => e.preventDefault()));
+    root.querySelectorAll(".b12-preview-fields button").forEach(button => {
+      button.disabled = true;
+      button.title = "Read-only design preview. Actual operation awaits separate QA approval.";
+    });
+    const input = document.getElementById("b12-export-numbers");
+    const output = document.getElementById("b12-export-sheet-rows");
+    const status = document.getElementById("b12-export-summary");
+    const dateFrom = document.getElementById("b12-export-from");
+    const dateTo = document.getElementById("b12-export-to");
+    const month = document.getElementById("b12-export-month");
+    function plan() {
+      const raw = input.value.toUpperCase().split(/[\\s,;]+/).filter(Boolean);
+      const distinct = [...new Set(raw)];
+      const valid = distinct.filter(x => /^MXP[0-9]{4,10}$/.test(x)).slice(0,500);
+      const invalid = distinct.length - valid.length;
+      output.replaceChildren();
+      if (!valid.length) {
+        const row = output.insertRow(); const cell = row.insertCell();
+        cell.colSpan = 4; cell.textContent = "No valid invoice numbers entered.";
+      } else {
+        valid.forEach((invoice,i) => {
+          const tr = output.insertRow();
+          ["Sheet "+(i+1),invoice,"Approved tax invoice + full AWB annexure","NOT VERIFIED"].forEach(value => {
+            tr.insertCell().textContent = value;
+          });
+        });
+      }
+      const rangeInvalid = !!(dateFrom.value && dateTo.value && dateFrom.value>dateTo.value);
+      const extra = (rangeInvalid ? " Invalid date range." : "")
+        + (invalid ? " Ignored invalid/extra entries: "+invalid+"." : "");
+      status.textContent = valid.length+" proposed worksheet(s). Preview only; no invoice records checked."
+        +(month.value ? " Month: "+month.value+"." : "")+extra;
+    }
+    [input,dateFrom,dateTo,month,document.getElementById("b12-export-month-basis")].forEach(el => el.addEventListener("input",plan));
+    plan();
     activate("invoice");
   })();
   </script>
