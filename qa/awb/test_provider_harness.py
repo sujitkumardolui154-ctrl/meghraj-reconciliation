@@ -108,7 +108,6 @@ class AWBProviderOfflineTests(unittest.TestCase):
 
     def test_large_proof_over_tracking_xml_limit_is_accepted(self):
         import base64
-        jpeg = b"\\xff\\xd8\\xff" + (b"x" * 2200000) + b"\\xff\\xd9"
         jpeg = bytes([255, 216, 255]) + (b"x" * 2200000) + bytes([255, 217])
         payload = f'<DeliveryProof><Result Description="SUCCEED"/><ImgData Img="{base64.b64encode(jpeg).decode()}"/></DeliveryProof>'.encode()
         self.assertGreater(len(payload), h.MAX_RESPONSE)
