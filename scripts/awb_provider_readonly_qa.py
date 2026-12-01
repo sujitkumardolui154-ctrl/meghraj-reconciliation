@@ -19,6 +19,7 @@ HOST = "crm.markerp.in"
 SECRET_ID = os.environ.get("AWB_QA_SECRET_ID", "sbi/awb/markerp-api.")
 MAX_RESPONSE = 2_000_000
 MAX_IMAGE = 10_000_000
+MAX_PROOF_RESPONSE = 14_000_000
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, msg, headers, newurl):
@@ -32,16 +33,18 @@ def fetch(path, params):
         urllib.request.ProxyHandler({}),
         urllib.request.HTTPSHandler(context=ssl.create_default_context()),
         NoRedirect())
+    limit = MAX_PROOF_RESPONSE if path in {"API_POD.aspx", "API_DRS.aspx"} else MAX_RESPONSE
     with opener.open(urllib.request.Request(url, headers={"User-Agent": "SBI-AWB-Private-QA"}), timeout=12) as response:
         if response.status != 200 or urllib.parse.urlsplit(response.geturl()).hostname != HOST:
             raise ValueError("Unexpected HTTP response")
-        data = response.read(MAX_RESPONSE + 1)
-        if not data or len(data) > MAX_RESPONSE:
+        data = response.read(limit + 1)
+        if not data or len(data) > limit:
             raise ValueError("Response size exceeded")
         return data
 
 def xml(data, expected):
-    if not isinstance(data, (bytes, bytearray)) or not data or len(data) > MAX_RESPONSE:
+    limit = MAX_PROOF_RESPONSE if expected == "DeliveryProof" else MAX_RESPONSE
+    if not isinstance(data, (bytes, bytearray)) or not data or len(data) > limit:
         raise ValueError("Invalid XML payload size")
     upper = data.upper()
     if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
