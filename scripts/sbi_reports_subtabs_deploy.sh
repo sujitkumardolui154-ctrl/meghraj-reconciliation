@@ -135,9 +135,35 @@ else:
   transformed=transformed.replace("</main>",new_script+'\n'+"</main>",1)
  elif have.count(style_start)==1 and have.count(nav_start)==1 and have.count(script_start)==1:
   print("SBI_REPORT_LIVE_VARIANT=TEN_TABS_OR_PARTIAL_GROUP")
-  if old_nav not in have or old_script not in have or old_style not in have:
-   stop("STOP_LIVE_TAB_SCRIPT_DRIFT")
-  transformed=have.replace(old_nav,new_nav,1).replace(old_script,new_script,1)
+  current_nav=exact_block(have,nav_start,'</nav>')
+  current_script=exact_block(have,script_start,'</script>')
+  current_style=exact_block(have,style_start,'</style>')
+  # Live HTML was independently hotpatched. Validate every existing tab ID
+  # and strictly constrain previous navigation code before replacing it.
+  import re
+  live_keys=re.findall(r'<button\\b[^>]*\\bid="sbi-report-tab-([a-z-]+)"[^>]*>',current_nav)
+  expected_ten=["bulk","selected","audit","gst","unpaid","ok","error","balance","login","failure"]
+  expected_five=["bulk","selected","audit","gst","single"]
+  if live_keys not in (expected_ten,expected_five):
+   stop("STOP_UNRECOGNIZED_REPORT_TAB_SET")
+  if len(re.findall(r'<button\\b',current_nav))!=len(live_keys):
+   stop("STOP_EXTRA_REPORT_NAV_BUTTON")
+  if any(token in current_nav.lower() for token in ("<script","onload=","onclick=","onerror=","<iframe","javascript:")):
+   stop("STOP_UNSAFE_REPORT_TAB_MARKUP")
+  current_code=current_script[len(script_start):]
+  if len(current_code)>6500 or not all(marker in current_code for marker in
+      ('getElementById','addEventListener','activate','sbi-report-tab-')):
+   stop("STOP_UNRECOGNIZED_REPORT_NAV_SCRIPT")
+  if any(re.search(pattern,current_code,re.I) for pattern in
+      (r'\\bfetch\\s*\\(',r'xmlhttprequest',r'\\beval\\s*\\(',r'\\bFunction\\s*\\(',
+       r'\\bWebSocket\\b',r'\\bpostMessage\\b',r'\\bimport\\s*\\(',
+       r'\\bwindow\\.location',r'\\bdocument\\.cookie',r'\\bapply_released\\b',
+       r'\\bfinancial\\b',r'\\bhttps?://')):
+   stop("STOP_REPORT_NAV_SCRIPT_UNEXPECTED_BEHAVIOR")
+  print("SBI_REPORT_NAV_RUNTIME_SIGNATURE=PASS")
+  # Preserve the existing style if altered; update only the approved tab
+  # navigation and visibility logic. No reports or API handlers are rewritten.
+  transformed=have.replace(current_nav,new_nav,1).replace(current_script,new_script,1)
  else:
   stop("STOP_UNRECOGNIZED_REPORT_NAV")
  if grid_old in transformed:
