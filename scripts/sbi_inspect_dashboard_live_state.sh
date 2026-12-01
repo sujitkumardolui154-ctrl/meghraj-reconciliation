@@ -21,9 +21,23 @@ if ! sudo docker exec "$MAIN_CADDY" grep -Fq "$main:8080" /etc/caddy/Caddyfile; 
 fi
 echo 'SBI_REPORT_CONTAINER_UNIQUE=YES'
 echo 'SBI_MAIN_ROUTE_CONFIRMED=YES'
-sudo docker exec -i -w /app "$main" python -B - <<'PY'
+
+# Docker exec uses the application's non-root UID, which may not be allowed to
+# open index.html. Copy HTML to a protected temporary location on the AWS host
+# without changing the running container, then inspect it as the local user.
+work="$(mktemp -d /tmp/sbi-dashboard-inspection.XXXXXXXX)"
+chmod 0700 "$work"
+trap 'rm -rf "$work"' EXIT
+if ! sudo docker cp "$main:/app/index.html" "$work/live-index.html" >/dev/null 2>&1; then
+  echo 'SBI_LIVE_HTML_COPY=FAILED'; exit 1
+fi
+sudo chown "$(id -u):$(id -g)" "$work/live-index.html"
+chmod 0600 "$work/live-index.html"
+echo 'SBI_LIVE_HTML_COPY=PASS'
+python3 - "$work/live-index.html" <<'PY'
 from pathlib import Path
-text=Path("/app/index.html").read_text(encoding="utf-8")
+import sys
+text=Path(sys.argv[1]).read_text(encoding="utf-8")
 checks={
     "SBI_DASHBOARD_PANEL_PRESENT":'id="dil-home"' in text,
     "SBI_DASHBOARD_TAB_PRESENT":'id="dil-home-button"' in text,
