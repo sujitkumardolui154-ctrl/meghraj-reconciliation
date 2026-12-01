@@ -41,6 +41,8 @@ def fetch(path, params):
         return data
 
 def xml(data, expected):
+    if not isinstance(data, (bytes, bytearray)) or not data or len(data) > MAX_RESPONSE:
+        raise ValueError("Invalid XML payload size")
     upper = data.upper()
     if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
         raise ValueError("DTD/entity forbidden")
