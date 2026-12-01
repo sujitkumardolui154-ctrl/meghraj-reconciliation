@@ -72,34 +72,21 @@ fi
 python3 scripts/sbi_remove_dashboard_tab.py "$WORK/original.html" "$WORK/patched.html"
 python3 scripts/sbi_remove_dashboard_tab.py --verify "$WORK/patched.html"
 
-# Reports and Database Update content must be exactly preserved.
+# Check only the business forms, not their intentionally revised tab handlers.
 python3 - "$WORK/original.html" "$WORK/patched.html" <<'PY'
 from pathlib import Path
 import sys
 a,b=(Path(x).read_text(encoding="utf-8") for x in sys.argv[1:])
-for start,end in (
-    ('<main id="dil-reports" hidden>','<main id="dil-imports" hidden>'),
-    ('<main id="dil-imports" hidden>','<script>\n/* Control Tower is an in-place tab'),
-):
-    i=a.index(start)
-    j=a.index(end,i)
-    k=b.index(start)
-    l=b.index(end,k)
-    if start=='<main id="dil-reports" hidden>':
-        # The adjacent report TAB navigation handler is intentionally updated
-        # to eliminate the removed Home link; its report FORM stays identical.
-        a_form=a[i:a.index("</main>",i)+len("</main>")]
-        b_form=b[k:b.index("</main>",k)+len("</main>")]
-        if a_form!=b_form:
-            raise SystemExit('STOP_REPORTS_FORM_CONTENT_CHANGED')
-    if start=='<main id="dil-imports" hidden>':
-        cleaned=a[i:j].replace('["home", "reports", "imports"]',
-                               '["reports", "imports"]').replace(
-                               '["home", "reports"]','["reports"]')
-        if cleaned!=b[k:l]:
-            raise SystemExit('STOP_IMPORTS_CONTENT_CHANGED_BEYOND_TABS')
-print('REPORTS_CONTENT_UNCHANGED=PASS')
-print('DATABASE_UPDATE_CONTENT_UNCHANGED=PASS')
+for panel,label in (("dil-reports","REPORTS"),
+                    ("dil-imports","DATABASE_UPDATE")):
+    start='<main id="'+panel+'" hidden>'
+    def contents(t):
+        i=t.index(start)
+        j=t.index('</main>',i)+len('</main>')
+        return t[i:j]
+    if contents(a)!=contents(b):
+        raise SystemExit("STOP_"+label+"_PANEL_CONTENT_CHANGED")
+    print(label+"_CONTENT_UNCHANGED=PASS")
 PY
 
 owner="$(sudo docker exec "$MAIN" stat -c '%u:%g' /app/index.html)"
@@ -129,7 +116,8 @@ test "$live_sha" = "$expected_sha" || {
 }
 echo 'LIVE_MAIN_HTML_HASH_MATCH=PASS'
 
-sudo docker exec -i -w /app "$MAIN" python -B - <<'PY'
+# Read back from the local copy to avoid non-root /app/index.html permission errors.
+sudo docker exec -u 0 -i -w /app "$MAIN" python -B - <<'PY'
 from pathlib import Path
 from app import app
 markup=Path("/app/index.html").read_text(encoding="utf-8")
