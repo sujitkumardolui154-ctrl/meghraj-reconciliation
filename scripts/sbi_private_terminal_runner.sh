@@ -10,7 +10,7 @@ if [ "$#" -ne 1 ]; then
 fi
 STAGE="$1"
 case "$STAGE" in
-  dashboard-remove|dashboard-image-build|dashboard-inspect|main-http500-recover) ;;
+  dashboard-remove|dashboard-image-build|dashboard-image-activate|dashboard-inspect|main-http500-recover) ;;
   *) echo 'STOP_UNAPPROVED_STAGE'; echo 'USAGE: bash scripts/sbi_private_terminal_runner.sh dashboard-remove'; exit 2 ;;
 esac
 
@@ -91,6 +91,16 @@ elif [ "$STAGE" = main-http500-recover ]; then
     set -e
     bash -n scripts/sbi_recover_main_http500.sh
     bash scripts/sbi_recover_main_http500.sh
+  ) > "$RAW" 2>&1; then
+    RC=0
+  else
+    RC=$?
+  fi
+elif [ "$STAGE" = dashboard-image-activate ]; then
+  if (
+    set -e
+    bash -n scripts/sbi_activate_dashboardless_image.sh
+    bash scripts/sbi_activate_dashboardless_image.sh
   ) > "$RAW" 2>&1; then
     RC=0
   else
