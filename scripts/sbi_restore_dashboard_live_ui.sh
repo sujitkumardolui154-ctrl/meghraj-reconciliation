@@ -28,11 +28,14 @@ sudo docker exec aws_lightsail-caddy-1 \
   echo 'STOP_CADDY_NO_LONGER_ROUTES_TO_BACKUP_CONTAINER'; exit 1;
 }
 # Protect any later UI deployment from being silently overwritten.
-sudo docker cp "$MAIN:/app/index.html" /tmp/sbi-current-ui-rollback-check.html
-sudo chown "$(id -u):$(id -g)" /tmp/sbi-current-ui-rollback-check.html
-python3 - <<'PY'
+WORK="$(mktemp -d /tmp/sbi-ui-rollback.XXXXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+sudo docker cp "$MAIN:/app/index.html" "$WORK/current.html"
+sudo chown "$(id -u):$(id -g)" "$WORK/current.html"
+python3 - "$WORK/current.html" <<'PY'
 from pathlib import Path
-current=Path("/tmp/sbi-current-ui-rollback-check.html").read_text(encoding="utf-8")
+import sys
+current=Path(sys.argv[1]).read_text(encoding="utf-8")
 if 'dil-home' in current or 'button.click(); // default to Control Tower' not in current:
     raise SystemExit("STOP_CURRENT_UI_IS_NOT_EXPECTED_DASHBOARD_REMOVAL")
 PY
@@ -47,6 +50,5 @@ sudo docker exec -u 0 "$MAIN" chmod "$oldmode" /app/index.html
 wanted="$(sha256sum "$DIR/index.html" | awk '{print $1}')"
 got="$(sudo docker exec "$MAIN" sha256sum /app/index.html | awk '{print $1}')"
 test "$wanted" = "$got" || { echo 'STOP_RESTORED_FILE_HASH_MISMATCH'; exit 1; }
-rm -f /tmp/sbi-current-ui-rollback-check.html
 echo 'SBI_DASHBOARD_UI_RESTORED=PASS'
 echo 'CADDY_AND_DATABASES=UNCHANGED'
