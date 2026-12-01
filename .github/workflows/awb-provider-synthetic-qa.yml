@@ -1,0 +1,51 @@
+name: AWB provider harness tests (synthetic only)
+
+on:
+  push:
+    branches:
+      - qa/awb-provider-readonly-20261202
+    paths:
+      - "qa/awb/**"
+      - "scripts/awb_provider_readonly_qa.py"
+      - ".github/workflows/awb-provider-synthetic-qa.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-provider-qa:
+    name: AWB fail-closed acceptance tests (no credentials)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      AWB_QA_ENABLE: ""
+      AWB_CREDENTIAL_ROTATION_VERIFIED: ""
+      AWB_QA_TEST_AWB: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python syntax validation
+        run: python3 -m py_compile scripts/awb_provider_readonly_qa.py qa/awb/test_provider_harness.py
+      - name: Run all AWB unit tests
+        run: python3 -m unittest discover -s qa/awb -p 'test_*.py' -v
+      - name: Verify live network is blocked by default
+        run: |
+          set +e
+          python3 scripts/awb_provider_readonly_qa.py > /tmp/awb_gate.txt 2>&1
+          CODE=$?
+          set -e
+          test "$CODE" -eq 2
+          grep -q "LIVE_QA=BLOCKED_APPROVAL_OR_ROTATION_REQUIRED" /tmp/awb_gate.txt
+          echo "LIVE_QA_DEFAULT_GATE=PASS"
+      - name: Keep release locks
+        if: always()
+        run: |
+          echo "REAL_PROVIDER_TEST=NOT_TESTED"
+          echo "EMPLOYEE_ACCESS=NOT_TESTED"
+          echo "LIVE_AWB=BLOCKED"
+          echo "FINANCIAL_APPLY=LOCKED"
+          echo "PRODUCTION_RELEASE=BLOCKED"
