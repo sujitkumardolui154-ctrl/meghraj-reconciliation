@@ -105,7 +105,7 @@ test "$a" = "$b" || { echo 'STOP_MOUNT_DESTINATIONS_MISMATCH'; exit 1; }
 echo 'SBI_CANDIDATE_MOUNTS_READ_ONLY=PASS'
 
 # Source permissions checked using the candidate's actual runtime identity.
-sudo docker exec "$NEW" python -B - <<'PY'
+sudo docker exec -i "$NEW" python -B - <<'PY'
 from pathlib import Path
 from app import app
 s=Path("/app/index.html").read_text(encoding="utf-8")
@@ -126,6 +126,11 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
 done
 test "$http" = 200 || { echo 'STOP_NEW_LOGIN_NOT_READY'; exit 1; }
 echo 'SBI_NEW_LOGIN=PASS'
+candidate_anon="$(sudo docker exec "$NEW" python -B -c 'import requests; print(requests.get("http://127.0.0.1:8080/api/bulk-report/status",timeout=8,allow_redirects=False).status_code)' 2>/dev/null || true)"
+case "$candidate_anon" in
+  401|403) echo 'SBI_NEW_ANONYMOUS_GUARD=PASS' ;;
+  *) echo 'STOP_CANDIDATE_REPORT_ACCESS_GUARD'; exit 1 ;;
+esac
 
 sudo docker cp "$WORK/next.Caddyfile" "$CADDY:/tmp/sbi-no-dashboard.Caddyfile"
 sudo docker exec "$CADDY" caddy validate --config /tmp/sbi-no-dashboard.Caddyfile >/dev/null 2>&1 || {
