@@ -61,7 +61,7 @@ sudo docker exec -i "$MAIN" python -B - <<'PY'
 from pathlib import Path
 import os
 files=[Path("/run/secrets/marker_awb_uid"),Path("/run/secrets/marker_awb_password")]
-print("SBI_AWB_PRIVATE_KEY_FILES="+("PRESENT" if all(p.is_file() for p in files) else "ABSENT"))
+print("SBI_AWB_MOUNT_FILES="+("PRESENT" if all(p.is_file() for p in files) else "ABSENT"))
 print("SBI_AWB_RUNTIME_FEATURE_FLAG="+("ENABLED" if os.environ.get("SBI_AWB_TRACKING_ENABLED")=="1" else "OFF"))
 print("SBI_AWB_RUNTIME_SOURCE="+("PRESENT" if Path("/app/awb_tracking_readonly.py").is_file() else "ABSENT"))
 try:
