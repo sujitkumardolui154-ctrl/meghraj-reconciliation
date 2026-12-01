@@ -13,11 +13,25 @@ from dashboard_sessions import ORIGINS, PUBLIC_PATHS, install_sessions
 from dashboard_login_pages import install_login_pages
 
 SITE_ORIGIN = "https://sbi-preview.13-232-241-221.sslip.io"
-UI_ROOT = Path(__file__).resolve().parent
-# In the sealed Docker image, assets are alongside app.py; in the source
-# checkout, tests load the same approved dashboard_source asset directory.
-if not (UI_ROOT / "index.html").is_file():
-    UI_ROOT = Path(__file__).resolve().parents[2] / "dashboard_source"
+def _resolve_ui_root(app_path, *, qa_mount=Path("/qa-dash")):
+    """Find only approved UI layouts: sealed image, source tree, or QA mount.
+
+    In the flattened /qa-app/app.py (and /app/app.py) layout, Path.parents
+    has fewer than three entries. Do not index parents[2] unless it exists.
+    The QA mount is read-only; no arbitrary UI path is read from a request.
+    """
+    source = Path(app_path).resolve()
+    candidates = [source.parent]
+    if len(source.parents) > 2:
+        candidates.append(source.parents[2] / "dashboard_source")
+    candidates.append(qa_mount)
+    for directory in candidates:
+        if (directory / "index.html").is_file():
+            return directory
+    raise RuntimeError("PRIVATE_DASHBOARD_ASSETS_NOT_FOUND")
+
+
+UI_ROOT = _resolve_ui_root(__file__)
 
 # Preserve approved Cloud Run origins while adding only this exact AWS HTTPS
 # origin for CSRF; do not allow wildcard or arbitrary host-derived origins.
@@ -82,6 +96,47 @@ if os.environ.get("SBI_R31_PRIVATE_STAGING_ENABLED") == "isolated-ownerqa-fireba
         app.register_blueprint(runtime_r3114)
 
 
+
+# U5J.28C-R1: opt-in QA report routes (no source configured, so 503).
+# Report permission is enforced independently of Firebase dashboard sign-in.
+# Old v1.4.2 production/Firestore and financial writer APIs stay disconnected.
+if os.environ.get("SBI_PRIVATE_REPORTS_QA_ENABLED") == "1":
+    from private_reports_qa import create_private_reports_qa_blueprint
+    app.register_blueprint(create_private_reports_qa_blueprint())
+
+# U5J.28C-B8: separate read-only, full SBI reference lookup.
+# Enabled ONLY in private Invoice UI opt-in mode; no invoice_qa import or writes.
+# The XLSX is privately mounted and hash-checked on every authorized SOL query.
+if (os.environ.get("SBI_PRIVATE_INVOICE_UI_ENABLED") == "1"
+        and os.environ.get("SBI_PRIVATE_SBI_MASTER_LOOKUP_ENABLED") == "1"):
+    from flask import g
+    from sbi_report_access import can_view_report as _can_read_master_source
+    from private_sbi_master_qa import create_private_sbi_master_lookup_blueprint
+
+    def _can_lookup_master_reader():
+        return _can_read_master_source(
+            getattr(g, "dil_user", None),
+            getattr(g, "dil_identity", None),
+        )
+
+    def _can_lookup_master_creator():
+        user = getattr(g, "dil_user", None)
+        identity = getattr(g, "dil_identity", None)
+        if user is None or not isinstance(identity, dict):
+            return False
+        claims = getattr(user, "custom_claims", None)
+        return (
+            getattr(user, "disabled", True) is False
+            and getattr(user, "uid", None) == identity.get("uid")
+            and isinstance(claims, dict)
+            and claims.get("dil_dashboard") is True
+            and claims.get("sbi_invoice_creator") is True
+        )
+
+    app.register_blueprint(create_private_sbi_master_lookup_blueprint(
+        can_read=_can_lookup_master_reader,
+        can_create=_can_lookup_master_creator,
+    ))
 
 # U5J.27: explicit opt-in private QA invoice/credit/GST integration.
 # Distinct from the older production_gateway; Firebase install_sessions(app)
