@@ -76,7 +76,7 @@ for api in ('/api/bulk-report/select-invoices-excel',
 for name in ('bulk','selected','audit','gst','single'):
  if wanted.count('id="sbi-report-tab-'+name+'"')!=1:
   raise SystemExit("STOP_GROUPED_NAV_INCOMPLETE")
-if wanted.count('class="card"')!=6 or wanted.count('id="sbi-single-report-group"')!=1:
+if wanted.count('<div class="card">')!=6 or wanted.count('id="sbi-single-report-group"')!=1:
  raise SystemExit("STOP_SINGLE_REPORT_GROUP_NOT_SIX")
 if wanted.count('<h2 id="sbi-single-report-heading">Single Report</h2>')!=1:
  raise SystemExit("STOP_SINGLE_REPORT_HEADING")
