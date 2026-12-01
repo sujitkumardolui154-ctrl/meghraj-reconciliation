@@ -141,12 +141,12 @@ else:
   # Live HTML was independently hotpatched. Validate every existing tab ID
   # and strictly constrain previous navigation code before replacing it.
   import re
-  live_keys=re.findall(r'<button\\b[^>]*\\bid="sbi-report-tab-([a-z-]+)"[^>]*>',current_nav)
+  live_keys=re.findall(r'<button\b[^>]*\bid="sbi-report-tab-([a-z-]+)"[^>]*>',current_nav)
   expected_ten=["bulk","selected","audit","gst","unpaid","ok","error","balance","login","failure"]
   expected_five=["bulk","selected","audit","gst","single"]
   if live_keys not in (expected_ten,expected_five):
    stop("STOP_UNRECOGNIZED_REPORT_TAB_SET")
-  if len(re.findall(r'<button\\b',current_nav))!=len(live_keys):
+  if len(re.findall(r'<button\b',current_nav))!=len(live_keys):
    stop("STOP_EXTRA_REPORT_NAV_BUTTON")
   if any(token in current_nav.lower() for token in ("<script","onload=","onclick=","onerror=","<iframe","javascript:")):
    stop("STOP_UNSAFE_REPORT_TAB_MARKUP")
@@ -155,10 +155,10 @@ else:
       ('getElementById','addEventListener','activate','sbi-report-tab-')):
    stop("STOP_UNRECOGNIZED_REPORT_NAV_SCRIPT")
   if any(re.search(pattern,current_code,re.I) for pattern in
-      (r'\\bfetch\\s*\\(',r'xmlhttprequest',r'\\beval\\s*\\(',r'\\bFunction\\s*\\(',
-       r'\\bWebSocket\\b',r'\\bpostMessage\\b',r'\\bimport\\s*\\(',
-       r'\\bwindow\\.location',r'\\bdocument\\.cookie',r'\\bapply_released\\b',
-       r'\\bfinancial\\b',r'\\bhttps?://')):
+      (r'\bfetch\s*\(',r'xmlhttprequest',r'\beval\s*\(',r'\bFunction\s*\(',
+       r'\bWebSocket\b',r'\bpostMessage\b',r'\bimport\s*\(',
+       r'\bwindow\.location',r'\bdocument\.cookie',r'\bapply_released\b',
+       r'\bfinancial\b',r'\bhttps?://')):
    stop("STOP_REPORT_NAV_SCRIPT_UNEXPECTED_BEHAVIOR")
   print("SBI_REPORT_NAV_RUNTIME_SIGNATURE=PASS")
   # Preserve the existing style if altered; update only the approved tab
