@@ -33,6 +33,17 @@ jobs:
         run: python -m py_compile dashboard_source/awb_tracking_readonly.py tests/test_awb_tracking_readonly.py
       - name: Run AWB synthetic unit tests — no network or credentials
         run: python -m unittest discover -s tests -p test_awb_tracking_readonly.py -v
+      - name: Check AWB browser script syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html=Path("dashboard_source/index.html").read_text()
+          start='<script id="sbi-awb-tracking-script">'
+          assert html.count(start)==1
+          js=html.split(start,1)[1].split('</script>',1)[0]
+          Path('/tmp/sbi-awb-browser-script.js').write_text(js)
+          PY
+          node --check /tmp/sbi-awb-browser-script.js
       - name: Check UI and read-only release gates
         run: |
           python - <<'PY'
