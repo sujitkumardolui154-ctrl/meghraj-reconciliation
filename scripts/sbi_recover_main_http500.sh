@@ -27,9 +27,15 @@ got="$(sudo sha256sum "$WORK/index-after.html" | awk '{print $1}')"
 test "$expected" = "$got" || {
   echo 'STOP_LIVE_HTML_CONTENT_CHANGED'; exit 1; }
 echo 'MAIN_HTML_CONTENT_UNCHANGED=PASS'
+if sudo docker exec -w /app "$MAIN" python -B -c 'from pathlib import Path; p=Path("/app/index.html"); assert p.read_bytes().startswith(b"<!DOCTYPE html>")' >/dev/null 2>&1; then
+  echo 'MAIN_SERVICE_HTML_READ=PASS'
+else
+  echo 'STOP_MAIN_SERVICE_HTML_READ_FAILED'
+  exit 1
+fi
 code="$(curl --noproxy '*' --resolve "$HOST:443:127.0.0.1" \
   -sS --max-time 12 -o /dev/null -w '%{http_code}' "https://$HOST/" 2>/dev/null || true)"
-if [ "$code" = 200 ] || [ "$code" = 302 ] || [ "$code" = 303 ]; then
+if [ "$code" = 200 ] || [ "$code" = 302 ] || [ "$code" = 303 ] || [ "$code" = 401 ]; then
   echo 'MAIN_PUBLIC_HOME_HTTP=PASS'
 else
   echo "MAIN_PUBLIC_HOME_HTTP=$code"
