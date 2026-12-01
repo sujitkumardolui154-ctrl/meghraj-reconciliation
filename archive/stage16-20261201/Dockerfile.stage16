@@ -1,0 +1,12 @@
+# Stage 16.46, archived from conversation.
+# Nonproduction candidate only; QA image used an AWS-local base image
+# sbi-b12-personal-candidate:stage7-fixed; no GitHub build provenance assumed.
+# DO NOT DEPLOY without digest/source audit and explicit approval.
+FROM sbi-b12-personal-candidate:stage7-fixed
+COPY app_stage16.py /app/app.py
+COPY sbi_stage16_32_owner_binding.py /app/
+COPY sbi_stage16_33_scoped_read.py /app/
+COPY sbi_stage16_38_route.py /app/
+COPY sbi_stage16_44_connector.py /app/
+ENV SBI_STAGE16_ISOLATED_ROUTE_ENABLED=disabled
+ENV PYTHONDONTWRITEBYTECODE=1
