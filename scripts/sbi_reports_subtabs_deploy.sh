@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# UI-only: ten Reports subtabs. Existing report forms, APIs, permissions preserved.
+# UI-only: five Reports subtabs, six existing reports grouped under Single Report.
 set -Eeuo pipefail
 umask 077
 cd /home/ubuntu/sbi-bulk-report-integration/repo
-echo '=== SBI REPORTS TEN SUBTABS ==='
+echo '=== SBI REPORTS SINGLE REPORT GROUP ==='
 test "$(git branch --show-current)" = ui/remove-dashboard-tab-20261201 || {
  echo 'STOP_WRONG_SOURCE_BRANCH'; exit 1; }
 test -z "$(git status --porcelain --untracked-files=no)" || {
@@ -46,52 +46,60 @@ import subprocess,sys
 prior_file,next_file=map(Path,sys.argv[1:])
 live=prior_file.read_text(encoding="utf-8")
 base=subprocess.check_output(
- ["git","show","686c92c14a066ccdab824feb326897a5250f19f3^:dashboard_source/index.html"],
- text=True)
-canonical=Path("dashboard_source/index.html").read_text(encoding="utf-8")
-head='<main id="dil-reports" hidden>\n'
-tail='<p>Import SOL IDs and invoice numbers as Text in Excel to retain leading zeros.</p>\n'
-def between(txt,left,right):
- if txt.count(left)!=1 or txt.count(right)!=1:raise SystemExit("STOP_CANONICAL_COPY_MARKER_MISMATCH")
- a=txt.index(left);b=txt.index(right,a)
- return txt[a:b]
-extra=between(canonical,'<style id="sbi-report-subtabs-style">','<!-- B12.5 GST source-layout preview:')
-script=between(canonical,'<script id="sbi-report-subtabs-script">','</main>\n\n<script>\n\n(() => {\n  const reports = document.getElementById("dil-reports");')
-if (base.replace(head,head+extra,1).replace(tail,tail+script,1)!=canonical):
- raise SystemExit("STOP_UNEXPECTED_REPORT_SOURCE_DIFF")
-if live.count('id="sbi-report-subtabs"')==1:
- if 'id="sbi-report-subtabs-script"' not in live:
-  raise SystemExit("STOP_PARTIAL_SUBTAB_DEPLOYMENT")
+ ["git","show","686c92c14a066ccdab824feb326897a5250f19f3^:dashboard_source/index.html"],text=True)
+ten=subprocess.check_output(
+ ["git","show","686c92c14a066ccdab824feb326897a5250f19f3:dashboard_source/index.html"],text=True)
+approved=Path("dashboard_source/index.html").read_text(encoding="utf-8")
+marker='<main id="dil-reports" hidden>'
+end='</main>'
+def section(s):
+ if s.count(marker)!=1:raise SystemExit("STOP_REPORT_MAIN_NOT_UNIQUE")
+ a=s.index(marker); b=s.index(end,a)+len(end)
+ if b<=a:raise SystemExit("STOP_REPORT_MAIN_END_MISSING")
+ return s[a:b]
+old=section(base);former=section(ten);wanted=section(approved)
+if (base.replace(old,"",1)!=ten.replace(former,"",1) or
+    ten.replace(former,"",1)!=approved.replace(wanted,"",1)):
+ raise SystemExit("STOP_SOURCE_REPORT_ONLY_PARITY")
+for key in ('id="bulk-report-form"','id="bulk-selected-form"',
+            'id="dil-change-fetch"','id="dil-report-refresh"',
+            'id="dil-count-unpaid"','id="dil-count-ok"',
+            'id="dil-count-error-value"','id="dil-count-balance-review"'):
+ for txt in (old,former,wanted):
+  if txt.count(key)!=1:raise SystemExit("STOP_REPORT_CONTROL_MISMATCH")
+for api in ('/api/bulk-report/select-invoices-excel',
+            '/api/bulk-report/generate-excel',
+            '/api/reports/reconciliation-changes',
+            '/api/reporting/v2'):
+ if old.count(api)!=wanted.count(api):
+  raise SystemExit("STOP_REPORT_REQUEST_CHANGED")
+for name in ('bulk','selected','audit','gst','single'):
+ if wanted.count('id="sbi-report-tab-'+name+'"')!=1:
+  raise SystemExit("STOP_GROUPED_NAV_INCOMPLETE")
+if wanted.count('class="card"')!=6 or wanted.count('id="sbi-single-report-group"')!=1:
+ raise SystemExit("STOP_SINGLE_REPORT_GROUP_NOT_SIX")
+if wanted.count('<h2 id="sbi-single-report-heading">Single Report</h2>')!=1:
+ raise SystemExit("STOP_SINGLE_REPORT_HEADING")
+have=section(live)
+if have==wanted:
+ print("SBI_REPORT_GROUP_ALREADY_APPLIED=PASS")
  result=live
- print("SBI_REPORT_SUBTABS_ALREADY_DEPLOYED=PASS")
+elif have==old or have==former:
+ print("SBI_REPORT_GROUP_SOURCE_VERIFIED=PASS")
+ result=live.replace(have,wanted,1)
 else:
- for req in (head,tail,'id="bulk-report-form"','id="bulk-selected-form"',
-             'id="dil-report-refresh"','id="dil-reconciliation-changes"',
-             'id="ig-gst-report"','const APPLY_RELEASED = false;'):
-  if live.count(req)!=1:raise SystemExit("STOP_LIVE_BASELINE_NOT_MATCHED")
- if '<script id="sbi-report-subtabs-script">' in live:
-  raise SystemExit("STOP_UNEXPECTED_REPORT_SCRIPT_PRESENT")
- result=live.replace(head,head+extra,1).replace(tail,tail+script,1)
- print("SBI_REPORT_SUBTABS_COPY_ONLY_PATCH=PASS")
-if result.replace(extra,"",1).replace(script,"",1)!=live and live!=result:
- raise SystemExit("STOP_UNEXPECTED_HTML_CHANGE")
-for key in ("bulk","selected","audit","gst","unpaid","ok","error","balance","login","failure"):
- if result.count('id="sbi-report-tab-'+key+'"')!=1:raise SystemExit("STOP_MISSING_REPORT_TAB")
-for id in ("bulk-report","bulk-selected-report","dil-reconciliation-changes",
-           "ig-gst-report","dil-report-refresh","dil-count-unpaid","dil-count-ok",
-           "dil-count-error-value","dil-count-balance-review"):
- if result.count('id="'+id+'"')!=live.count('id="'+id+'"'):
-  raise SystemExit("STOP_REPORT_CONTROL_CHANGED")
-for tag in ("form","input","select","textarea"):
- if result.count("<"+tag+" ")!=live.count("<"+tag+" "):
-  raise SystemExit("STOP_REPORT_FORM_STRUCTURE_CHANGED")
-if result.count("const APPLY_RELEASED = false;")!=1:
- raise SystemExit("STOP_FINANCIAL_LOCK_CHANGED")
+ raise SystemExit("STOP_LIVE_REPORT_CONTENT_DRIFT")
+if result.replace(wanted,"",1)!=live.replace(have,"",1):
+ raise SystemExit("STOP_UNRELATED_WORKSPACE_CHANGE")
+for key in ('id="dil-imports"','id="dil-tower"','id="dil-module-preview"',
+            'const APPLY_RELEASED = false;'):
+ if key not in result:raise SystemExit("STOP_WORKSPACE_OR_FINANCIAL_LOCK_MISSING")
 next_file.write_text(result,encoding="utf-8")
-print("SBI_REPORT_SEPARATE_SUBTABS=10")
+print("SBI_REPORT_PARENT_SUBTABS=5")
+print("SBI_SINGLE_REPORT_HEADING=PASS")
+print("SBI_SINGLE_REPORT_GROUPED_OPTIONS=6")
 print("SBI_REPORT_FORMS_AND_API=UNCHANGED")
-print("SBI_REPORT_EXPORT_CONTROLS=UNCHANGED")
-print("SBI_REPORT_FINANCIAL_APPLY=LOCKED")
+print("SBI_FINANCIAL_APPLY=LOCKED")
 PY
 sudo chown --reference="$BACKUP/index.html" "$WORK/next.html"
 sudo chmod --reference="$BACKUP/index.html" "$WORK/next.html"
@@ -116,7 +124,7 @@ case "$anon" in 401|403) echo 'SBI_REPORT_AUTH_GUARD=PASS' ;; *)
   echo 'STOP_REPORT_GUARD'; exit 1 ;;
 esac
 SUCCESS=1
-echo 'SBI_REPORTS_TEN_SUBTABS=DEPLOYED'
+echo 'SBI_REPORTS_SINGLE_GROUP=DEPLOYED'
 echo 'SBI_REPORTS_EXISTING_FUNCTIONS=PRESERVED'
 echo 'SBI_REPORTS_FINANCIAL_APPLY=LOCKED'
 echo 'SBI_REPORTS_DATABASE_WRITES=NONE'
