@@ -2,3 +2,5 @@ Flask>=3.1,<4
 gunicorn>=23,<24
 firebase-admin>=6.5,<8
 google-cloud-storage>=2.18,<4
+requests>=2.32,<3
+defusedxml>=0.7.1,<1
