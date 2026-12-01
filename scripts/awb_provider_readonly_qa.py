@@ -92,10 +92,12 @@ def main():
         print("AWB_TRACKING=PASS")
         print("TRACKING_SCAN_COUNT=" + str(len(root.findall("TrackData"))))
         proof = root.find("DeliveryProof")
+        document_pass = True
         for kind, field in (("POD", "PODImgID"), ("DRS", "DRSImgID")):
             image_id = proof.get(field) if proof is not None else None
             if not image_id:
                 print(kind + "=NOT_AVAILABLE_FOR_TEST_AWB")
+                document_pass = False
                 continue
             endpoint = "API_POD.aspx" if kind == "POD" else "API_DRS.aspx"
             image_len = valid_proof(fetch(endpoint, {"Token": token, "AWBNo": awb, "ID": image_id}))
@@ -103,6 +105,10 @@ def main():
             print(kind + "_JPEG_BYTES=" + str(image_len))
         print("EMPLOYEE_AUTH=NOT_TESTED")
         print("LIVE_AWB=BLOCKED")
+        if not document_pass:
+            print("AWB_DOCUMENT_ACCEPTANCE=INCOMPLETE")
+            return 3
+        print("AWB_DOCUMENT_ACCEPTANCE=PASS")
         return 0
     except Exception as exc:
         # DO NOT print URLs, exception text, response bodies, or stack traces.
