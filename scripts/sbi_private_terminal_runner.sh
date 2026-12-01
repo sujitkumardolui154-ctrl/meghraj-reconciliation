@@ -10,7 +10,7 @@ if [ "$#" -ne 1 ]; then
 fi
 STAGE="$1"
 case "$STAGE" in
-  dashboard-remove|dashboard-image-build|dashboard-inspect) ;;
+  dashboard-remove|dashboard-image-build|dashboard-inspect|main-http500-recover) ;;
   *) echo 'STOP_UNAPPROVED_STAGE'; echo 'USAGE: bash scripts/sbi_private_terminal_runner.sh dashboard-remove'; exit 2 ;;
 esac
 
@@ -81,6 +81,16 @@ if [ "$STAGE" = dashboard-remove ]; then
     python3 scripts/sbi_remove_dashboard_tab.py --verify dashboard_source/index.html
     bash -n scripts/sbi_remove_dashboard_live_ui.sh
     bash scripts/sbi_remove_dashboard_live_ui.sh
+  ) > "$RAW" 2>&1; then
+    RC=0
+  else
+    RC=$?
+  fi
+elif [ "$STAGE" = main-http500-recover ]; then
+  if (
+    set -e
+    bash -n scripts/sbi_recover_main_http500.sh
+    bash scripts/sbi_recover_main_http500.sh
   ) > "$RAW" 2>&1; then
     RC=0
   else
