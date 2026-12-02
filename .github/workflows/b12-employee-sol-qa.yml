@@ -1,0 +1,37 @@
+name: B12 employee SOL synthetic QA
+on:
+  push:
+    branches: [qa/b12-employee-sol-isolation-2026-12-03]
+    paths:
+      - '.github/workflows/b12-employee-sol-qa.yml'
+      - 'staging/aws_login_v150/b12_employee_qa_*.py'
+      - 'tests/test_b12_employee_qa_policy.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.repository == 'sujitkumardolui154-ctrl/meghraj-reconciliation' && github.ref == 'refs/heads/qa/b12-employee-sol-isolation-2026-12-03' && github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test-only Flask
+        run: python -m pip install 'Flask==3.1.2'
+      - name: Run synthetic employee authorization tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile staging/aws_login_v150/b12_employee_qa_policy.py staging/aws_login_v150/b12_employee_qa_entrypoint.py
+          python -m unittest discover -s tests -p test_b12_employee_qa_policy.py -v
+          echo EMPLOYEE_SYNTHETIC_SCOPE_QA=PASS
+          echo ACTUAL_FIREBASE_QA=NOT_EXECUTED
+          echo REAL_DATABASE_BINDING=NOT_EXECUTED
+          echo IMAGE_BUILD=NONE
+          echo FINANCIAL_APPLY=LOCKED
+          echo PRODUCTION_RELEASE=BLOCKED
