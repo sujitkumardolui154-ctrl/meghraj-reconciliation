@@ -53,3 +53,6 @@ R3 supersedes monthly-report dependency only upon approval; approved v2.4 remain
 FINANCIAL_APPLY=LOCKED
 PRODUCTION_RELEASE=BLOCKED
 No application, database, routing or deployment change authorized by this documentation.
+
+## Mandatory direct GitHub synchronization — owner instruction 2026-12-08
+For every new or modified MXP-GST rule, directly commit the versioned rulebook change and release notes to the existing meghraj-reconciliation repository main branch in the same task. Do not create a separate repository or defer synchronization. Record approval status and commit SHA; report failures explicitly. Documentation-only updates preserve financial and production locks. Runtime changes require existing release controls.
