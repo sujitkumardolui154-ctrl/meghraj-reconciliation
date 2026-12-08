@@ -56,3 +56,14 @@ No application, database, routing or deployment change authorized by this docume
 
 ## Mandatory direct GitHub synchronization — owner instruction 2026-12-08
 For every new or modified MXP-GST rule, directly commit the versioned rulebook change and release notes to the existing meghraj-reconciliation repository main branch in the same task. Do not create a separate repository or defer synchronization. Record approval status and commit SHA; report failures explicitly. Documentation-only updates preserve financial and production locks. Runtime changes require existing release controls.
+
+## v2.5-R4 — Generalized intelligence rules (2026-12-08)
+Owner scope clarification: rules and reusable intelligence only; do not regenerate the 363-invoice November report. Historical and current sample transactions are development/test fixtures, never runtime dependencies.
+31. Accept arbitrary user-specified invoice ranges, months, years and record counts; derive expected scope dynamically.
+32. Discover source layouts and scan all populated cells; isolate each invoice block and support summary tables. Unknown layouts enter review rather than silently dropping values.
+33. Extract original branch text verbatim; normalize only a separate matching key. Match official names and approved aliases against the permanent master, corroborate embedded SOL and contextual evidence, quarantine conflicts. Closest-name candidates require corroboration or approval; never force a fuzzy match.
+34. Resolve billing location independently using explicit source fields, reliable filename evidence and approved permanent location rules; never substitute branch geography without evidence.
+35. Independently reconcile every populated and blank field against source; distinguish missing source, extraction failure, ambiguity and unsupported layout. Preserve exact service month and text SOL IDs.
+36. Validate reusable logic on varied layouts, ranges and periods, including unseen examples, duplicate/conflicting invoices, leading zeros and missing fields. Do not require previous monthly outputs.
+37. Maintain approved 16-column contract; version every rule update and directly commit to existing main repository with release notes and approval status.
+Release note: scope clarified from batch-specific processing to general intelligence development. Rule specification updated; executable implementation and regression testing not certified. v2.4 remains approved baseline; v2.5 candidate controls pending final approval. No report regeneration, financial apply, deployment or runtime changes in this assignment.
