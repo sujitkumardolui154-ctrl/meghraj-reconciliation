@@ -27,3 +27,6 @@ Rules 56–62: Filename, explicit source location, issuer headers and approved t
 Month: preserve exact displayed source month; never substitute invoice date or filename. For present source invoices with unverified month, leave blank and flag. Rule 86 takes precedence for absent invoices.
 
 This excerpt excludes private business identifiers and mappings; it is not the complete controlling rulebook.
+
+## Rule 87 — Independent GST operating controls (approved 2026-12-09)
+MXP GST only: FINANCIAL_APPLY=NOT_APPLICABLE; GST_PROCESSING=ENABLED; REPORT_GENERATION=ENABLED; VERIFIED_LEARNING=ENABLED; FINANCIAL_DATABASE_ACCESS=NONE. Original invoice files are required for report execution, not unlocking. No payment settlement or financial database writes are authorized. All original SBI Reconciliation Engine controls remain unchanged. Production deployment remains blocked pending separate authorization; normal GST workbook generation is permitted.
